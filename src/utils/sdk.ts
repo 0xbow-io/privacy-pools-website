@@ -116,7 +116,9 @@ const logFetchConfig = new Map<
   [
     1,
     {
-      blockChunkSize: 1500000,
+      // HyperRPC stops a query after about 10 s. By 2026-12 reading the ETH pool's
+      // withdrawals from one 1.5M-block chunk took longer than that.
+      blockChunkSize: 500000,
       concurrency: 1,
       chunkDelayMs: 0,
       retryOnFailure: true,
@@ -173,7 +175,7 @@ const logFetchConfig = new Map<
 /**
  * What a NORMAL node will serve.
  *
- * Every entry above is tuned for the hypersync proxy: 1.5M blocks per
+ * Every entry above is tuned for the hypersync proxy: 500k blocks per
  * `eth_getLogs` on mainnet, 48M on Arbitrum. Hosted providers cap a log range
  * in the thousands, so against a custom endpoint the event scan fails, every
  * pool errors, and `loadAccount` returns an account with no pools and no

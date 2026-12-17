@@ -18,7 +18,9 @@ import { recordBlockTimestampsFromLogs } from './blockTimestamps';
  *    user's notes and told the proxy where this account's history starts.
  *    Scanning from deployment makes the request identical for every user of
  *    the pool; the SDK matches nullifiers locally, so extra events are simply
- *    ignored. Cost on mainnet: at most a couple more 1.5M-block chunks.
+ *    ignored. Cost on mainnet: two more requests, one for withdrawals and one
+ *    for ragequits, per 500k blocks between the pool's deployment and the
+ *    user's first deposit.
  *
  * 2. Every raw log's `blockTimestamp` is recorded (see `blockTimestamps.ts`)
  *    so no per-note `getBlock` is ever needed for the account's dates.
