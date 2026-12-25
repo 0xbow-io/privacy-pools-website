@@ -28,6 +28,7 @@ import {
   createApprovalDepositBatch,
   getBatchStatus,
 } from '~/utils/eip7702';
+import { DEPOSITS_PAUSED_MESSAGE, V1_DEPOSITS_PAUSED } from '~/utils/v1Notice';
 import { useModal } from './useModal';
 import { useSafeTransactions } from './useSafeTransactions';
 
@@ -113,6 +114,13 @@ export const useDeposit = () => {
   };
 
   const deposit = async () => {
+    // Last stop before the wallet, whichever screen got here.
+    if (V1_DEPOSITS_PAUSED) {
+      addNotification('error', DEPOSITS_PAUSED_MESSAGE);
+      setModalOpen(ModalType.NONE);
+      return;
+    }
+
     try {
       setIsClosable(false);
       setIsLoading(true);

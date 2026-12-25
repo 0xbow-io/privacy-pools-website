@@ -17,6 +17,8 @@ import {
 } from '~/hooks';
 import { EventType, ModalType } from '~/types';
 import { generateSeedPhrase, ROUTER } from '~/utils';
+import { DEPOSITS_PAUSED_MESSAGE, V1_DEPOSITS_PAUSED } from '~/utils/v1Notice';
+import { V2_APP_URL } from '~/utils/v2Link';
 
 const { TOC_URL } = getConstants();
 
@@ -149,7 +151,7 @@ export const CreateHistoryFile = () => {
           </Typography>
           <Stack gap={2}>
             <Typography variant='body2' align='center'>
-              Let&apos;s start with your first deposit.
+              {V1_DEPOSITS_PAUSED ? DEPOSITS_PAUSED_MESSAGE : "Let's start with your first deposit."}
             </Typography>
             <Typography variant='body2' align='center'>
               Remember to keep your Recovery Phrase safe and never share it with anyone.
@@ -157,9 +159,15 @@ export const CreateHistoryFile = () => {
           </Stack>
         </Stack>
         <Stack gap={2} flexDirection={['column', 'row']}>
-          <Button onClick={goToDeposit} data-testid='deposit-button' disabled={isDepositDisabled}>
-            Make a deposit
-          </Button>
+          {V1_DEPOSITS_PAUSED ? (
+            <Button href={V2_APP_URL} target='_blank' rel='noopener noreferrer' data-testid='deposit-on-v2'>
+              Deposit on v2
+            </Button>
+          ) : (
+            <Button onClick={goToDeposit} data-testid='deposit-button' disabled={isDepositDisabled}>
+              Make a deposit
+            </Button>
+          )}
           <Button onClick={goToHome} data-testid='return-to-dashboard-button'>
             Go to Dashboard
           </Button>

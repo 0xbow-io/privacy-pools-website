@@ -5,6 +5,8 @@ import { useAccount } from 'wagmi';
 import { useModal, usePoolAccountsContext, useAccountContext } from '~/hooks';
 import { useChainContext } from '~/hooks/context/useChainContext';
 import { EventType, ModalType } from '~/types';
+import { V1_DEPOSITS_PAUSED } from '~/utils/v1Notice';
+import { V2_APP_URL } from '~/utils/v2Link';
 
 export const DepositAssetSelect: React.FC = () => {
   const { maxDeposit } = useChainContext();
@@ -19,6 +21,20 @@ export const DepositAssetSelect: React.FC = () => {
     setModalOpen(ModalType.DEPOSIT);
     setActionType(EventType.DEPOSIT);
   };
+
+  if (V1_DEPOSITS_PAUSED) {
+    return (
+      <StyledDepositButton
+        fullWidth
+        href={V2_APP_URL}
+        target='_blank'
+        rel='noopener noreferrer'
+        data-testid='deposit-on-v2'
+      >
+        Deposit on v2
+      </StyledDepositButton>
+    );
+  }
 
   return (
     <StyledDepositButton fullWidth disabled={isDepositDisabled} onClick={handleClick} data-testid='deposit-button'>
@@ -42,4 +58,4 @@ const StyledDepositButton = styled(Button)(({ theme }) => ({
     backgroundColor: theme.palette.action.disabledBackground,
     color: theme.palette.text.disabled,
   },
-}));
+})) as typeof Button;
