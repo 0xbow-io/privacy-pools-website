@@ -1,7 +1,17 @@
 'use client';
 
 import { MouseEvent, useRef, useState } from 'react';
-import { Checkmark, Copy, Download, Globe, Logout, Menu as MenuIcon, Wallet, Warning } from '@carbon/icons-react';
+import {
+  ArrowRight,
+  Checkmark,
+  Copy,
+  Download,
+  Globe,
+  Logout,
+  Menu as MenuIcon,
+  Wallet,
+  Warning,
+} from '@carbon/icons-react';
 import {
   ListItemIcon,
   Menu as MuiMenu,
@@ -38,6 +48,7 @@ import {
   zIndex,
   useClipboard,
 } from '~/utils';
+import { V2_MOVE_ENABLED } from '~/utils/v2Move';
 
 export const Menu = () => {
   const { address } = useAccount();
@@ -223,6 +234,22 @@ export const Menu = () => {
               <Wallet size={16} />
             </ListItemIcon>
             Connect Wallet
+          </SMenuItem>
+        )}
+
+        {V2_MOVE_ENABLED && (
+          <SMenuItem
+            sx={{ display: { sm: 'none' } }}
+            onClick={() => {
+              handleClose();
+              goTo(ROUTER.moveToV2.base);
+            }}
+            data-testid='move-menu-item'
+          >
+            <ListItemIcon>
+              <ArrowRight size={16} />
+            </ListItemIcon>
+            Move to v2
           </SMenuItem>
         )}
 

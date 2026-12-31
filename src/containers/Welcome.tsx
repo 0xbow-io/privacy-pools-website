@@ -15,8 +15,10 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { captureException } from '@sentry/nextjs';
-import { useAccount, useSignTypedData } from 'wagmi';
+import { mainnet } from 'viem/chains';
+import { useAccount, useSignTypedData, useSwitchChain } from 'wagmi';
 import { CloseButton } from '~/components';
+import { whitelistedChains } from '~/config';
 import {
   useGoTo,
   useModal,
@@ -41,6 +43,7 @@ export const Welcome = () => {
   const [isLoadingAccount, setIsLoadingAccount] = useState(false);
   const { address, connector } = useAccount();
   const { signTypedDataAsync } = useSignTypedData();
+  const { switchChainAsync, isPending: isSwitchingChain } = useSwitchChain();
   const { setModalOpen } = useModal();
   const { setSeed, loadAccount } = useAccountContext();
   const { login } = useAuthContext();
@@ -68,6 +71,19 @@ export const Welcome = () => {
   // Disable wallet-based generation for smart contract wallets, Coinbase Wallet, AND non-whitelisted WalletConnect
   const isWalletSigningDisabled =
     isSmartContractWallet || isAccountTypePending || isAccountTypeUnknown || isCoinbaseWallet || isBlockedWalletConnect;
+
+  // The wallet is only on a network this app does not have: offer the switch instead of a dead button.
+  const canSwitchChain = !!address && isUnsupportedWalletChain && !isCoinbaseWallet && !isBlockedWalletConnect;
+  const signInChain = whitelistedChains.find((chain) => chain.id === mainnet.id) ?? whitelistedChains[0];
+
+  const handleSwitchChain = async () => {
+    try {
+      await switchChainAsync({ chainId: signInChain.id });
+    } catch (err) {
+      console.error(err);
+      addNotification('error', `Could not switch the network. Pick ${signInChain.name} in your wallet and try again.`);
+    }
+  };
 
   const handleManualCreate = () => {
     goTo(ROUTER.account.children.create);
@@ -351,7 +367,7 @@ export const Welcome = () => {
                   : isAccountTypePending
                     ? 'Checking your wallet type...'
                     : isUnsupportedWalletChain
-                      ? 'Switch your wallet to a supported network to use wallet-based key generation, or use manual seedphrase generation below.'
+                      ? `Your wallet is on another network for this site. Switch to ${signInChain.name} to continue with your wallet.`
                       : 'Could not check your wallet type. Reconnect and try again, or use manual seedphrase generation below.'}
           </Alert>
         )}
@@ -359,8 +375,8 @@ export const Welcome = () => {
         <Button
           variant='contained'
           color='primary'
-          onClick={() => handleGenerateWithWallet()}
-          disabled={isGenerating || isWalletSigningDisabled || isLoadingAccount}
+          onClick={() => (canSwitchChain ? handleSwitchChain() : handleGenerateWithWallet())}
+          disabled={isGenerating || isLoadingAccount || (canSwitchChain ? isSwitchingChain : isWalletSigningDisabled)}
           fullWidth
           sx={{ maxWidth: '42rem' }}
         >
@@ -369,6 +385,8 @@ export const Welcome = () => {
               <CircularProgress size={20} sx={{ mr: 1 }} color='inherit' />
               Your Account Is Loading...
             </>
+          ) : canSwitchChain ? (
+            `Switch to ${signInChain.name}`
           ) : (
             'Continue with Wallet'
           )}
