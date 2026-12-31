@@ -28,6 +28,7 @@ import {
   createApprovalDepositBatch,
   getBatchStatus,
 } from '~/utils/eip7702';
+import { DEPOSITS_PAUSED_MESSAGE, V1_DEPOSITS_PAUSED } from '~/utils/v1Notice';
 import { useModal } from './useModal';
 import { useSafeTransactions } from './useSafeTransactions';
 
@@ -42,10 +43,10 @@ export const useDeposit = () => {
   const decimals = poolDecimals(selectedPoolInfo, balanceBN);
   const { addNotification, getDefaultErrorMessage } = useNotifications();
   const { switchChainAsync } = useSwitchChain();
-  const { setModalOpen, setIsClosable } = useModal();
+  const { setModalOpen, closeModal, setIsClosable } = useModal();
   const { amount, setTransactionHash, vettingFeeBPS, selectedAlternativeToken } = usePoolAccountsContext();
   const [isLoading, setIsLoading] = useState(false);
-  const { accountService, poolAccounts, addPoolAccount, isScopeComplete } = useAccountContext();
+  const { accountService, addPoolAccount, isScopeComplete } = useAccountContext();
   const { data: walletClient, refetch: refetchWalletClient } = useWalletClient({ chainId });
   const publicClient = usePublicClient({ chainId });
   const { isSafeApp, createSafeBatchTransaction, sendSafeBatchTransaction, waitForSafeTransaction } =
@@ -113,6 +114,13 @@ export const useDeposit = () => {
   };
 
   const deposit = async () => {
+    // Last stop before the wallet, whichever screen got here.
+    if (V1_DEPOSITS_PAUSED) {
+      addNotification('error', DEPOSITS_PAUSED_MESSAGE);
+      closeModal();
+      return;
+    }
+
     try {
       setIsClosable(false);
       setIsLoading(true);
@@ -152,18 +160,12 @@ export const useDeposit = () => {
         );
       }
 
-      // Count only pool accounts for the current scope
-      const poolAccountsForScope = poolAccounts.filter((account) => account.scope === selectedPoolInfo.scope);
-
       const {
         nullifier,
         secret,
         precommitment: precommitmentHash,
-      } = createDepositSecrets(
-        accountService,
-        BigInt(selectedPoolInfo.scope) as Hash,
-        BigInt(poolAccountsForScope.length),
-      );
+        depositIndex,
+      } = createDepositSecrets(accountService, BigInt(selectedPoolInfo.scope) as Hash);
       const value = parseUnits(amount, decimals);
 
       if (!TEST_MODE) {
@@ -584,6 +586,7 @@ export const useDeposit = () => {
           label: _label as Hash,
           blockNumber: receipt.blockNumber,
           txHash: hash,
+          depositIndex,
         });
 
         // Show success modal first

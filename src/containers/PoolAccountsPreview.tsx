@@ -8,6 +8,7 @@ import { Section, PAContainer, ActionMenuContainer } from '~/containers';
 import { useAuthContext, useGoTo, useModal, useAccountContext } from '~/hooks';
 import { ModalType } from '~/types';
 import { ROUTER } from '~/utils';
+import { SIGN_IN_CAPTION } from '~/utils/v1Notice';
 import { ActionMenu } from './ActionMenu';
 import { ChainFilterSelect } from './ChainFilterSelect';
 import { UserPoolsStats } from './UserPoolsStats';
@@ -72,7 +73,7 @@ export const PoolAccountsPreview = () => {
             <UserPoolsStats selectedChainIds={selectedChainIds} />
 
             <ActionMenuContainer>
-              <ActionMenu />
+              <ActionMenu withMove />
             </ActionMenuContainer>
           </>
         )}
@@ -90,7 +91,7 @@ export const PoolAccountsPreview = () => {
               <ConnectText variant='caption' onClick={handleConnect}>
                 Connect Wallet
               </ConnectText>
-              <STypography variant='caption'>to Sign in and Deposit</STypography>
+              <STypography variant='caption'>{SIGN_IN_CAPTION}</STypography>
             </Stack>
           </ActionMenuContainer>
         )}

@@ -1,0 +1,12 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+import { laterStore, shieldedStore, type Shielded } from './saved';
+import type { PendingMove } from './pending';
+
+const NONE: never[] = [];
+
+export const useLater = (): PendingMove[] =>
+  useSyncExternalStore(laterStore.subscribe, laterStore.read, () => NONE as PendingMove[]);
+export const useShielded = (): Shielded[] =>
+  useSyncExternalStore(shieldedStore.subscribe, shieldedStore.read, () => NONE as Shielded[]);

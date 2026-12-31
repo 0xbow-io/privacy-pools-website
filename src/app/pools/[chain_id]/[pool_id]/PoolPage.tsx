@@ -13,8 +13,10 @@ import { ChainAssets, chainData } from '~/config';
 import { ibm_plex_mono } from '~/config/fonts';
 import { Section, PAContainer, ActionMenu, ChainTokenSelectorDropdown } from '~/containers';
 import { useAuthContext, useGoTo, useModal, useAccountContext, useChainContext } from '~/hooks';
+import { MoveEntry } from '~/moveToV2/MoveEntry';
 import { AllEventsResponse, ModalType, ReviewStatus } from '~/types';
 import { ROUTER, aspClient, fetchFxnPrice } from '~/utils';
+import { SIGN_IN_CAPTION } from '~/utils/v1Notice';
 
 interface PoolPageProps {
   chainId: string;
@@ -508,6 +510,8 @@ export const PoolPage = ({ chainId, poolId }: PoolPageProps) => {
           </Stack>
         </Section>
 
+        {currentPoolInfo && <MoveEntry chainId={parsedChainId} asset={currentPoolInfo.asset} />}
+
         {/* Stats Section */}
         <StatsContainer>
           <Grid container>
@@ -676,7 +680,7 @@ export const PoolPage = ({ chainId, poolId }: PoolPageProps) => {
               <ConnectText variant='caption' onClick={handleConnect}>
                 Connect Wallet
               </ConnectText>
-              <STypography variant='caption'>to Sign in and Deposit</STypography>
+              <STypography variant='caption'>{SIGN_IN_CAPTION}</STypography>
             </Stack>
           </ConnectContainer>
         )}

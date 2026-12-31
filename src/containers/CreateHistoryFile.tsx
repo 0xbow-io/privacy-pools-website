@@ -17,6 +17,7 @@ import {
 } from '~/hooks';
 import { EventType, ModalType } from '~/types';
 import { generateSeedPhrase, ROUTER } from '~/utils';
+import { DEPOSITS_PAUSED_MESSAGE, V1_DEPOSITS_PAUSED } from '~/utils/v1Notice';
 
 const { TOC_URL } = getConstants();
 
@@ -39,7 +40,7 @@ export const CreateHistoryFile = () => {
   const { addNotification } = useNotifications();
 
   // A deposit is sent from the user's wallet, so the shortcut needs one.
-  const isDepositDisabled = !hasWallet || !BigInt(maxDeposit);
+  const isDepositDisabled = V1_DEPOSITS_PAUSED || !hasWallet || !BigInt(maxDeposit);
 
   const handleCreateHistoryFile = useCallback(() => {
     if (!isVerified) return;
@@ -149,7 +150,7 @@ export const CreateHistoryFile = () => {
           </Typography>
           <Stack gap={2}>
             <Typography variant='body2' align='center'>
-              Let&apos;s start with your first deposit.
+              {V1_DEPOSITS_PAUSED ? DEPOSITS_PAUSED_MESSAGE : "Let's start with your first deposit."}
             </Typography>
             <Typography variant='body2' align='center'>
               Remember to keep your Recovery Phrase safe and never share it with anyone.

@@ -255,7 +255,7 @@ export const useWithdraw = () => {
         stateMerkleProof = await getMerkleProof(stateLeaves?.map(BigInt) as bigint[], commitment.hash);
         aspMerkleProof = await getMerkleProof(aspLeaves?.map(BigInt), commitment.label);
         const context = await getContext(newWithdrawal, poolScope as Hash);
-        const { secret, nullifier } = createWithdrawalSecrets(accountService, commitment);
+        const { secret, nullifier } = await createWithdrawalSecrets(accountService, commitment);
 
         aspMerkleProof.index = Object.is(aspMerkleProof.index, NaN) ? 0 : aspMerkleProof.index; // workaround for NaN index, SDK issue
 
