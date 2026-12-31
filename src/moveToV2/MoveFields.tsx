@@ -125,6 +125,8 @@ export const DoneNote = ({ destination }: { destination: Shielded['destination']
       </Small>
     );
   }
+  // Which key is not kept, so the one of the open account is not shown as if it were that one.
+  if (!destination.address) return <Small>Sign in to v2 with the key of the v1 account you moved it from.</Small>;
   return <V1KeyAccount owner={destination.address} />;
 };
 

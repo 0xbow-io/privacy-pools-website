@@ -23,6 +23,10 @@ export const feeText = (review: AnyReview, asset: Ready['asset']): string =>
     ? `Gas, about ${ethAtLeast(review.ownGasWei)} ETH`
     : amountText(review.amount - receivedOf(review), asset);
 
+/** What is there in the end. Gas for the shield from a one-time address comes out of what arrives. */
+const endsWith = (review: AnyReview): bigint =>
+  receivedOf(review) + (!isOneStep(review) && review.spareGas !== null && review.spareGas < 0n ? review.spareGas : 0n);
+
 type Props = {
   reviewed: Reviewed[];
   rareOf: RareOf;
@@ -42,14 +46,18 @@ export const MoveReview = ({ reviewed, rareOf, shieldEach, onGo, onBack }: Props
   const rare = agreed.filter(({ ready, review }) => rareOf(ready, review.amount) !== null).length;
   const own = agreed.some(({ review }) => isOneStep(review) && review.ownGasWei !== null);
   const onlyWithdraws = twoSteps === agreed.length && !shieldEach;
+  // Some of it stops at an address, so it is not said to be on v2.
+  const getName = twoSteps > 0 && !shieldEach ? 'You receive' : 'You get on v2';
+  const feeName = own ? 'Fee' : 'Relayer fee';
+  const getsOf = (review: AnyReview) => (shieldEach ? endsWith(review) : receivedOf(review));
   return (
     <>
       <Box width='100%' data-testid='move-review'>
         <ReviewRow data-head>
           <Small>Deposit</Small>
           <Small className='figure'>You migrate</Small>
-          <Small className='figure'>Relayer fee</Small>
-          <Small className='figure'>You get on v2</Small>
+          <Small className='figure'>{feeName}</Small>
+          <Small className='figure'>{getName}</Small>
         </ReviewRow>
         {reviewed.map((one) => (
           <ReviewRow key={one.ready.id} data-testid='move-review-item'>
@@ -60,7 +68,7 @@ export const MoveReview = ({ reviewed, rareOf, shieldEach, onGo, onBack }: Props
               <Small>{depositName(one.ready.deposit)}</Small>
             </Box>
             {isAgreed(one) ? (
-              <Figures {...one} />
+              <Figures {...one} gets={getsOf(one.review)} names={[feeName, getName]} />
             ) : (
               <Box className='wide'>
                 <Refused text={one.refused} />
@@ -71,8 +79,8 @@ export const MoveReview = ({ reviewed, rareOf, shieldEach, onGo, onBack }: Props
       </Box>
       <Rows>
         <Row
-          name={onlyWithdraws ? 'You receive' : 'You get on v2'}
-          value={totalsText(agreed.map(({ ready: { asset }, review }) => ({ asset, amount: receivedOf(review) })))}
+          name={getName}
+          value={totalsText(agreed.map(({ ready: { asset }, review }) => ({ asset, amount: getsOf(review) })))}
         />
         <DestinationRow destination={agreed[0].review.destination} wallet={address} />
         {rest.some(({ amount }) => amount > 0n) && <Row name='Stays in v1' value={totalsText(rest)} />}
@@ -107,11 +115,13 @@ export const MoveReview = ({ reviewed, rareOf, shieldEach, onGo, onBack }: Props
 
 const Refused = ({ text }: { text: string }) => <Notice severity='warning'>{text}</Notice>;
 
-const Figures = ({ ready: { asset }, review }: Agreed) => {
+type FiguresProps = Agreed & { gets: bigint; names: [string, string] };
+
+const Figures = ({ ready: { asset }, review, gets, names: [feeName, getName] }: FiguresProps) => {
   const figures = [
     { name: 'You migrate', value: amountText(review.amount, asset) },
-    { name: 'Relayer fee', value: feeText(review, asset) },
-    { name: 'You get on v2', value: amountText(receivedOf(review), asset) },
+    { name: feeName, value: feeText(review, asset) },
+    { name: getName, value: amountText(gets, asset) },
   ];
   return (
     <>

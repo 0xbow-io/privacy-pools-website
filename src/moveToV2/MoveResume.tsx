@@ -120,7 +120,7 @@ export const MoveResume = () => {
   else if (queue) {
     text = `${queue.items.filter(({ state }) => state === 'done').length} of ${queue.items.length} deposits are on v2`;
   }
-  const goOn = move ? move.landed && move.recipient !== null && !move.shieldTx : !working;
+  const goOn = move ? move.landed && move.recipient !== null && !move.shieldTx : !working && !locked;
   // The move page shows all of this itself.
   if ((!move && !working && !unfinished) || modalOpen !== ModalType.NONE || pathname === ROUTER.moveToV2.base)
     return null;

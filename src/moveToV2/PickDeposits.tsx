@@ -73,14 +73,20 @@ export const PickDeposits = ({
   const nothing = stays.length === 0 && small.length === 0;
   const symbols = [...new Set([...ready, ...small].map(({ asset }) => asset.symbol))];
   const toggle = (id: string) => setIds(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
-  if (checking) return <Progress text='Checking your deposits' />;
+  const missing = incompleteScopes.length > 0 && (
+    <Notice severity='warning'>Some pools did not load, so deposits may be missing here. Refresh to try again.</Notice>
+  );
+  if (checking) {
+    return (
+      <>
+        {missing}
+        <Progress text='Checking your deposits' />
+      </>
+    );
+  }
   return (
     <Stack width='100%' gap='2rem' data-testid='move-list'>
-      {incompleteScopes.length > 0 && (
-        <Notice severity='warning'>
-          Some pools did not load, so deposits may be missing here. Refresh to try again.
-        </Notice>
-      )}
+      {missing}
       <Text>
         {ready.length > 0
           ? 'Every v1 deposit that can move, from all your pools and chains. Change an amount to move only part of a deposit.'

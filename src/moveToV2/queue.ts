@@ -8,7 +8,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import type { PoolAccount } from '~/types';
 import { moveAsset, type MoveSymbol } from './config';
 import { MY_WALLET, readNamedDestination, type Destination } from './destination';
-import { decodePendingMove, type PendingMove } from './pending';
+import { decodePendingMove, encodePendingMove, type PendingMove } from './pending';
 import type { SentBy } from './review';
 
 export type QueueState =
@@ -38,7 +38,7 @@ export type QueueItem = {
   /** The commitment it spends. */
   note: bigint;
   state: QueueState;
-  /** Why it failed. */
+  /** Why it failed. It can still land after that, when it was sent and nobody could follow it. */
   text?: string;
   /** The commitment its withdrawal publishes. There from the moment it is sent. */
   published?: bigint;
@@ -161,17 +161,23 @@ export const QUEUE_KEY = 'pp_move_to_v2_list';
 /** `locked`: a list is saved, and no v1 account is open to read it with. */
 type Snapshot = { queue: Queue | null; locked: boolean };
 
-const readSaved = (): string | null => {
+/** One line for each v1 account with a list. The oldest goes when there are more. */
+const MOST_LISTS = 4;
+const readSaved = (): string[] => {
   try {
-    return localStorage.getItem(QUEUE_KEY);
+    return localStorage.getItem(QUEUE_KEY)?.split('\n').filter(Boolean) ?? [];
   } catch {
-    return null;
+    return [];
   }
 };
+/** The line of the open account. The others are not this account's to change. */
+let own: string | null = null;
 const writeSaved = (text: string | null): void => {
+  const lines = [...readSaved().filter((line) => line !== own), ...(text === null ? [] : [text])].slice(-MOST_LISTS);
+  own = text;
   try {
-    if (text === null) localStorage.removeItem(QUEUE_KEY);
-    else localStorage.setItem(QUEUE_KEY, text);
+    if (lines.length === 0) localStorage.removeItem(QUEUE_KEY);
+    else localStorage.setItem(QUEUE_KEY, lines.join('\n'));
   } catch {
     // Storage is off: it lasts as long as the page.
   }
@@ -181,6 +187,8 @@ let snapshot: Snapshot | null = null;
 let key: Promise<CryptoKey> | null = null;
 /** Counts the changes: only the last one is written, and only under the account it was made in. */
 let version = 0;
+/** Done once the last change is written. */
+let written: Promise<void> = Promise.resolve();
 /** On their way when the page closed, and not taken up yet. */
 const unknown = new Set<string>();
 const listeners = new Set<() => void>();
@@ -189,7 +197,7 @@ const show = (next: Snapshot): void => {
   snapshot = next;
   listeners.forEach((listener) => listener());
 };
-export const readList = (): Snapshot => (snapshot ??= { queue: null, locked: readSaved() !== null });
+export const readList = (): Snapshot => (snapshot ??= { queue: null, locked: readSaved().length > 0 });
 export const readQueue = (): Queue | null => readList().queue;
 export const subscribeList = (listener: () => void): (() => void) => {
   listeners.add(listener);
@@ -206,8 +214,9 @@ export const writeQueue = (queue: Queue | null): void => {
     writeSaved(null);
     return;
   }
-  void key
-    ?.then((open) => seal(encodeQueue(queue!), open))
+  if (!key) return;
+  written = key
+    .then((open) => seal(encodeQueue(queue!), open))
     .then((text) => {
       if (mine === version) writeSaved(text);
     })
@@ -222,21 +231,45 @@ export const patchItem = (id: string, change: Partial<QueueItem>): void => {
   writeQueue({ ...queue, items: queue.items.map((item) => (item.id === id ? { ...item, ...change } : item)) });
 };
 
+/**
+ * What a move publishes is noted with its deposit. After a reload that says what became of it, so a
+ * relayer only gets the move once this is written.
+ */
+export const noteMove = (
+  move: PendingMove,
+  { hash }: { hash: PoolAccount['lastCommitment']['hash'] },
+): Promise<void> => {
+  const item = readQueue()?.items.find(({ note, chainId }) => note === BigInt(hash) && chainId === move.chainId);
+  if (!item) return Promise.resolve();
+  const relayed = move.recipient === null && !move.sender;
+  patchItem(item.id, {
+    published: move.published,
+    received: move.received,
+    sent: relayed ? encodePendingMove(move) : undefined,
+  });
+  return written;
+};
+
 /** The v1 account was opened: its list comes back. */
 export const unlockList = async (phrase: string): Promise<void> => {
   const mine = ++version;
   key = listKey(phrase);
   // A browser without it keeps the list as long as the page. Every use below says so itself.
   key.catch(() => undefined);
-  const saved = readSaved();
-  if (saved === null) {
-    show({ queue: null, locked: false });
-    return;
+  // Not the list of the account that was open before.
+  own = null;
+  show({ queue: null, locked: false });
+  let text: string | null = null;
+  let line: string | null = null;
+  for (const saved of readSaved()) {
+    text = await key.then((open) => unseal(saved, open)).catch(() => null);
+    line = saved;
+    if (text !== null) break;
   }
-  const text = await key.then((open) => unseal(saved, open)).catch(() => null);
   // Closed again, or a new move was started.
-  if (mine !== version) return;
-  const queue = text === null ? null : decodeQueue(text);
+  if (mine !== version || text === null) return;
+  own = line;
+  const queue = decodeQueue(text);
   unknown.clear();
   for (const { id, state, published } of queue?.items ?? []) {
     if (state === 'waiting' && published !== undefined) unknown.add(id);
@@ -248,7 +281,8 @@ export const unlockList = async (phrase: string): Promise<void> => {
 export const lockList = (): void => {
   version += 1;
   key = null;
-  show({ queue: null, locked: readSaved() !== null });
+  own = null;
+  show({ queue: null, locked: readSaved().length > 0 });
 };
 
 // ---- after a reload ----
@@ -261,16 +295,22 @@ export const depositOf = (id: string, accounts: Record<string, PoolAccount[]>): 
 type Found = { change?: Partial<QueueItem>; follow?: { move: PendingMove; deposit: PoolAccount } };
 
 /**
- * What became of a deposit that was on its way when the page closed. The v1 account, read from the
+ * What became of a deposit that was on its way when the page closed, or that was given up. The v1 account, read from the
  * chain since, has the answer. Nothing when it does not, or when it still holds the deposit and the
  * record of the move itself (pending.ts) says the rest.
  */
 export const whatBecameOf = (
   item: QueueItem,
   accounts: Record<string, PoolAccount[]>,
-  { pending, later }: { pending: PendingMove | null; later: PendingMove[] },
+  { pending, later, inTwoSteps }: { pending: PendingMove | null; later: PendingMove[]; inTwoSteps: boolean },
 ): Found => {
   const { published, state, sent, note, id } = item;
+  if (state === 'failed' && published !== undefined) {
+    const deposit = depositOf(id, accounts);
+    if (!deposit || BigInt(deposit.lastCommitment.hash) !== published) return {};
+    // Nothing was shielded from its address: it was not followed.
+    return { change: { state: inTwoSteps ? 'later' : 'done', text: undefined } };
+  }
   if (!unknown.has(id) || state !== 'waiting' || published === undefined || pending?.published === published) return {};
   const deposit = depositOf(id, accounts);
   if (!deposit) return {};

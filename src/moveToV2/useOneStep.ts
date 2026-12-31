@@ -8,6 +8,7 @@ import { hasOneStep, NATIVE_ASSET, V1_MIGRATOR, type MoveAsset } from './config'
 import { findPublished, roundedStart, type Landed } from './landing';
 import { checkOneStepFee, migrateTx, oneStepWithdrawal, quoteOneStep, relayOneStep, toCalldataProof } from './oneStep';
 import { readPendingMove, writePendingMove, type PendingMove } from './pending';
+import { noteMove } from './queue';
 import { MoveRefusal } from './refusal';
 import { readMoveRoute, requireMinimum } from './route';
 import { forgetTry, rememberTry, type Spend } from './settle';
@@ -144,6 +145,7 @@ export const useOneStep = ({
                 setBusy('Confirm in your wallet');
                 // Written first: a page closed with the prompt open still knows what to look for.
                 writePendingMove(sent);
+                void noteMove(sent, spend.parentCommitment);
               });
               writePendingMove({ ...sent, moveTx });
             } catch (error) {
@@ -161,6 +163,7 @@ export const useOneStep = ({
           setBusy('Sending');
           rememberTry(record, spend);
           writePendingMove(record);
+          await noteMove(record, spend.parentCommitment);
           const outcome = await relayOneStep(withdrawal, calldataProof, BigInt(scope as bigint)).catch(
             (error: unknown) => (error instanceof Error ? error : new Error('No answer from the relayer')),
           );

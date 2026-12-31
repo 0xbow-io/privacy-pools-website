@@ -4,7 +4,6 @@
 import { type ReactNode } from 'react';
 import { CheckmarkFilled, CircleDash, ErrorFilled } from '@carbon/icons-react';
 import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
-import { useAccount } from 'wagmi';
 import { V2_APP_URL } from '~/utils/v2Link';
 import { Footer, RunRow, Small, totalsText } from './FlowParts';
 import { DestinationRow, DoneNote } from './MoveFields';
@@ -179,7 +178,6 @@ type DoneProps = {
 };
 
 export const MoveDone = ({ queue: { items, setup }, ready, small, stays, checking, onMore, onClose }: DoneProps) => {
-  const { address } = useAccount();
   const done = items.filter(({ state }) => state === 'done');
   const others = items.filter(({ state }) => state !== 'done');
   const { destination } = setup;
@@ -205,7 +203,7 @@ export const MoveDone = ({ queue: { items, setup }, ready, small, stays, checkin
               name='Now on v2'
               value={totalsText(done.map((item) => ({ asset: assetOf(item), amount: item.received })))}
             />
-            <DestinationRow destination={destination} wallet={address} />
+            <DestinationRow destination={destination} />
             <Row name='Status' value='Waiting for approval. v2 shows when each one is approved.' />
           </Rows>
           <DoneNote destination={destination.kind === 'wallet' ? undefined : destination} />

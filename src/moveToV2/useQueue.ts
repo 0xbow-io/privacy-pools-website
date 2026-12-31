@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useAccountContext } from '~/hooks';
 import { createWithdrawalSecrets } from '~/utils';
 import { spentHash } from '~/utils/ambire';
+import { MOVE_CHAIN_ID } from './config';
 import { readPendingMove, writePendingMove } from './pending';
 import { lockList, patchItem, readList, subscribeList, unlockList, whatBecameOf } from './queue';
 import { laterStore } from './saved';
@@ -34,7 +35,11 @@ export const useSavedList = () => {
     let stopped = false;
     for (const item of queue.items) {
       if (!isScopeComplete(item.id.split('-')[1])) continue;
-      const found = whatBecameOf(item, accounts, { pending: readPendingMove(), later: laterStore.read() });
+      const found = whatBecameOf(item, accounts, {
+        pending: readPendingMove(),
+        later: laterStore.read(),
+        inTwoSteps: item.chainId !== MOVE_CHAIN_ID || queue.setup.way === 'two-steps',
+      });
       if (found.change) {
         // The list changes, and this runs again for the others.
         patchItem(item.id, found.change);
@@ -43,11 +48,14 @@ export const useSavedList = () => {
       if (!found.follow) continue;
       const { move, deposit } = found.follow;
       const { lastCommitment } = deposit;
-      void createWithdrawalSecrets(accountService, lastCommitment).then((secrets) => {
-        if (stopped || readPendingMove()) return;
-        rememberTry(move, { parentCommitment: lastCommitment, ...secrets, spent: spentHash(lastCommitment) });
-        writePendingMove(move);
-      });
+      void createWithdrawalSecrets(accountService, lastCommitment)
+        .then((secrets) => {
+          if (stopped || readPendingMove()) return;
+          rememberTry(move, { parentCommitment: lastCommitment, ...secrets, spent: spentHash(lastCommitment) });
+          writePendingMove(move);
+        })
+        // Not known, so it does not say that it failed. Continue looks for it before it sends anything.
+        .catch(() => undefined);
       return () => {
         stopped = true;
       };

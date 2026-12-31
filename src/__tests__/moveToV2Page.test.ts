@@ -155,7 +155,7 @@ jest.unstable_mockModule(`${src}/moveToV2/register.ts`, () => ({ registerAccount
 
 const { readPendingMove, writePendingMove } = await import('~/moveToV2/pending');
 const { addShielded, laterStore, shieldedStore } = await import('~/moveToV2/saved');
-const { lockList, QUEUE_KEY, readQueue, writeQueue } = await import('~/moveToV2/queue');
+const { lockList, noteMove, QUEUE_KEY, readQueue, writeQueue } = await import('~/moveToV2/queue');
 
 /** What the real one does to the saved records, without a chain. */
 const withdrawn: string[] = [];
@@ -187,7 +187,9 @@ const useFakeMove = ({ ready, review }: { ready: Ready | null; review: object | 
       }
       const { amount } = review as { amount: bigint };
       const move = { ...moveOf(ready!, false), received: amount };
-      writePendingMove(isOneStep(review!) ? { ...move, recipient: null } : move);
+      const sent = isOneStep(review!) ? { ...move, recipient: null } : move;
+      writePendingMove(sent);
+      await noteMove(sent, ready!.deposit.lastCommitment);
       setLeft(null);
     },
     finishDirect: () => {
@@ -568,6 +570,30 @@ describe('the queue', () => {
     expect(find('move-done')?.textContent).toContain('1 deposit is on v2');
   });
 
+  it('leaves the one on its way alone when an earlier one is tried again', async () => {
+    await render();
+    await press('move-next');
+    await press('move-continue');
+    fails = true;
+    let begin = () => {};
+    starting = new Promise((resolve) => (begin = resolve));
+    await press('move-confirm');
+    await act(async () => {
+      begin();
+      await starting;
+      fails = false;
+    });
+    expect(states().filter((state) => state === 'now')).toHaveLength(1);
+    const active = states().indexOf('now');
+    expect(active).toBeGreaterThan(0);
+    await press('move-retry');
+    expect(states()[0]).toBe('waiting');
+    expect(states()[active]).toBe('now');
+    expect(withdrawn).toHaveLength(active + 1);
+    while (readPendingMove()) await land();
+    expect(find('move-done')?.textContent).toContain('3 deposits are on v2');
+  });
+
   it('can stop after the withdrawals, and then nothing is louder than what is not shielded', async () => {
     await inTwoSteps();
     await press('move-then-stop');
@@ -682,6 +708,46 @@ describe('after a reload', () => {
     await settle();
     expect(readQueue()).toBeNull();
     expect(find('move-list')).not.toBeNull();
+  });
+
+  it('keeps the list of one account while another one makes its own', async () => {
+    seed = PHRASE;
+    await both();
+    await settle();
+    await start();
+    await press('move-stop');
+    await land();
+    await settle();
+    await reload();
+    seed = 'legal winner thank year wave sausage worth useful legal winner thank yellow';
+    await both();
+    await settle();
+    await start();
+    await settle();
+    expect(localStorage.getItem(QUEUE_KEY)!.split('\n')).toHaveLength(2);
+    // The first one is opened directly after the other, and has its own list again.
+    await land();
+    await press('move-stop');
+    seed = PHRASE;
+    await both();
+    await settle();
+    expect(readQueue()?.items.map(({ state }) => state)).toEqual(['done', 'waiting', 'waiting']);
+  });
+
+  it('sees that one it gave up on landed after all', async () => {
+    seed = PHRASE;
+    accounts = { '1-7': [deposit(1, 1n), deposit(1, 2n)] };
+    await both();
+    await settle();
+    await start();
+    const { published } = readPendingMove()!;
+    await act(async () => writePendingMove({ ...readPendingMove()!, expired: true }));
+    expect(states()[0]).toBe('failed');
+    accounts = {
+      '1-7': [deposit(1, 1n, { balance: 0n, lastCommitment: { hash: published, label: 1n } }), deposit(1, 2n)],
+    };
+    await both();
+    expect(states()[0]).toBe('done');
   });
 
   it('says that a deposit changed instead of moving another amount', async () => {
@@ -817,6 +883,7 @@ describe('the move modal', () => {
   };
 
   it('opens from the button on the pick, with nothing above it', async () => {
+    minimums = { '1-ETH': 1n, '56-BNB': 1n };
     await site();
     expect(find('move-in-modal')).toBeNull();
     await press('move-button');

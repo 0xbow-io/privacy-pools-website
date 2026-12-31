@@ -38,7 +38,6 @@ import { listDeposits, minimumKey, splitTooSmall, type Ready } from './list';
 import { useLive, writeLive } from './live';
 import { loadMigratorDeployment } from './migrator';
 import { OneStepUnavailable, quoteOneStep } from './oneStep';
-import { encodePendingMove } from './pending';
 import { CHANGED, isUnfinished, patchItem, readQueue, writeQueue, type QueueItem } from './queue';
 import { MoveRefusal } from './refusal';
 import { registerAccount } from './register';
@@ -121,7 +120,11 @@ export const MoveFlow = ({ inModal = false }: { inModal?: boolean }) => {
    * it ended, even once nothing is saved.
    */
   const [following, setFollowing] = useState<{ id: string | null } | null>(null);
-  const turn = queue?.items.find(({ id, state }) => state === 'waiting' && agreed[id]);
+  /** The one that started stays the one, also when an earlier row waits again. */
+  const [startedId, setStartedId] = useState<string | null>(null);
+  const goes = ({ id, state }: QueueItem) => state === 'waiting' && !!agreed[id];
+  const turn = queue?.items.find((item) => item.id === startedId && goes(item)) ?? queue?.items.find(goes);
+  if (!following && (turn?.id ?? null) !== startedId) setStartedId(turn?.id ?? null);
   const moving = !following && turn ? agreed[turn.id] : null;
   const savedId = queue?.items.find(({ published }) => published === pending?.published)?.id ?? null;
   if (pending && !moving && (!following || (following.id === null && savedId !== null))) {
@@ -150,19 +153,6 @@ export const MoveFlow = ({ inModal = false }: { inModal?: boolean }) => {
     },
     [],
   );
-
-  // What the move publishes is noted with its deposit: after a reload that says what became of it.
-  useEffect(() => {
-    if (!pending || activeId === null) return;
-    const item = readQueue()?.items.find(({ id }) => id === activeId);
-    if (!item || item.published === pending.published) return;
-    const relayed = pending.recipient === null && !pending.sender;
-    patchItem(activeId, {
-      published: pending.published,
-      received: pending.received,
-      sent: relayed ? encodePendingMove(pending) : undefined,
-    });
-  }, [pending, activeId]);
 
   // A review is of one v1 account and one wallet. A move on its way checks both itself.
   const [shownFor, setShownFor] = useState({ seed, address });
@@ -328,7 +318,7 @@ export const MoveFlow = ({ inModal = false }: { inModal?: boolean }) => {
     if (activeId !== null) {
       const wasOneStep = agreed[activeId] && isOneStep(agreed[activeId].review);
       if (outcome === 'failed') {
-        patchItem(activeId, { state: 'failed', text: why?.text, published: undefined, sent: undefined });
+        patchItem(activeId, { state: 'failed', text: why?.text, sent: undefined });
         if (wasOneStep) setup.setOwnOffered(true);
         // A fee that went up is shown with the row, and trying again agrees to it.
         if (next !== undefined) {

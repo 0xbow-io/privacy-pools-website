@@ -6,7 +6,7 @@ import { chainData } from '~/config';
 import { useAccountContext, useModal } from '~/hooks';
 import { ModalType } from '~/types';
 import { V2_MOVE_ENABLED } from '~/utils/v2Move';
-import { listDeposits, splitTooSmall } from './list';
+import { listDeposits, minimumKey, splitTooSmall } from './list';
 import { useMinimums } from './useMinimums';
 
 /** Between Deposit and Withdraw, and bigger. There whenever v1 holds something: the modal says why it cannot move. */
@@ -16,7 +16,9 @@ export const MoveButton = () => {
   const minimums = useMinimums();
   const { can, has } = useMemo(() => {
     const { ready, stays } = listDeposits(accounts, chainData);
-    return { can: splitTooSmall(ready, minimums).ready.length, has: ready.length + stays.length };
+    // Not counted before its minimum is known.
+    const known = ready.filter(({ asset }) => minimums[minimumKey(asset)] !== undefined);
+    return { can: splitTooSmall(known, minimums).ready.length, has: ready.length + stays.length };
   }, [accounts, minimums]);
   const shown = V2_MOVE_ENABLED && has > 0;
 
