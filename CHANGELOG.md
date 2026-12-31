@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.18.1] - 2026-12-31
+
+### Fixed
+
+- The sign-in text no longer mentions deposits while deposits are closed (#270)
+- The Support links open the public support Telegram instead of a form that needed a workspace login (#261)
+
 ## [2.18.0] - 2026-12-31
 
 ### Added
