@@ -11,13 +11,13 @@ const NOTICE = `${V1_DIALOG_TITLE}\n${V1_DIALOG_TEXT}`;
 
 const wasSeen = (): boolean => {
   try {
-    return localStorage.getItem(SEEN_KEY) === NOTICE;
+    return sessionStorage.getItem(SEEN_KEY) === NOTICE;
   } catch {
     return false;
   }
 };
 
-/** A notice to agree to before v1 can be used. It has no close button on purpose. */
+/** A notice to agree to once per browser session before v1 can be used. It has no close button on purpose. */
 export const V1NoticeDialog = () => {
   const [open, setOpen] = useState(false);
   const [understood, setUnderstood] = useState(false);
@@ -29,9 +29,9 @@ export const V1NoticeDialog = () => {
 
   const handleContinue = () => {
     try {
-      localStorage.setItem(SEEN_KEY, NOTICE);
+      sessionStorage.setItem(SEEN_KEY, NOTICE);
     } catch {
-      // Storage is off: it shows again next time.
+      // Storage is off: it shows again on the next page load.
     }
     setOpen(false);
   };

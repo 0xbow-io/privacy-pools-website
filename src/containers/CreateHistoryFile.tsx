@@ -18,7 +18,6 @@ import {
 import { EventType, ModalType } from '~/types';
 import { generateSeedPhrase, ROUTER } from '~/utils';
 import { DEPOSITS_PAUSED_MESSAGE, V1_DEPOSITS_PAUSED } from '~/utils/v1Notice';
-import { V2_APP_URL } from '~/utils/v2Link';
 
 const { TOC_URL } = getConstants();
 
@@ -41,7 +40,7 @@ export const CreateHistoryFile = () => {
   const { addNotification } = useNotifications();
 
   // A deposit is sent from the user's wallet, so the shortcut needs one.
-  const isDepositDisabled = !hasWallet || !BigInt(maxDeposit);
+  const isDepositDisabled = V1_DEPOSITS_PAUSED || !hasWallet || !BigInt(maxDeposit);
 
   const handleCreateHistoryFile = useCallback(() => {
     if (!isVerified) return;
@@ -159,15 +158,9 @@ export const CreateHistoryFile = () => {
           </Stack>
         </Stack>
         <Stack gap={2} flexDirection={['column', 'row']}>
-          {V1_DEPOSITS_PAUSED ? (
-            <Button href={V2_APP_URL} target='_blank' rel='noopener noreferrer' data-testid='deposit-on-v2'>
-              Deposit on v2
-            </Button>
-          ) : (
-            <Button onClick={goToDeposit} data-testid='deposit-button' disabled={isDepositDisabled}>
-              Make a deposit
-            </Button>
-          )}
+          <Button onClick={goToDeposit} data-testid='deposit-button' disabled={isDepositDisabled}>
+            Make a deposit
+          </Button>
           <Button onClick={goToHome} data-testid='return-to-dashboard-button'>
             Go to Dashboard
           </Button>

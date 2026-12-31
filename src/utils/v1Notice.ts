@@ -1,5 +1,5 @@
-// The v1 notice: a header banner and a switch that stops new deposits on this site.
-// Both are off by default and set at build time, so turning them on or off takes a redeploy.
+// The v1 notice: a header banner, a window to agree to, and a switch that stops new deposits on this site.
+// All are off by default and set at build time, so changing one takes a redeploy.
 
 /** NEXT_PUBLIC_V1_DEPOSITS_PAUSED=true stops new deposits here. Withdrawals and exits are untouched. */
 export const V1_DEPOSITS_PAUSED = process.env.NEXT_PUBLIC_V1_DEPOSITS_PAUSED === 'true';
