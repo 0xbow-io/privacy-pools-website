@@ -9,7 +9,8 @@ import { V1NoticeBanner } from '~/components/V1NoticeBanner';
 import { VersionSwitch } from '~/components/VersionSwitch';
 import { useAuthContext } from '~/hooks';
 import { MigrationBanner } from '~/migration';
-import { zIndex } from '~/utils';
+import { ROUTER, zIndex } from '~/utils';
+import { V2_MOVE_ENABLED } from '~/utils/v2Move';
 
 export const Header = () => {
   const { hasWallet, hasSession } = useAuthContext();
@@ -31,6 +32,12 @@ export const Header = () => {
           <VersionSwitch />
         </LeftSection>
         <Actions>
+          {/* On phones the menu has it instead. */}
+          {V2_MOVE_ENABLED && (
+            <MoveLink href={ROUTER.moveToV2.base} data-testid='move-header-link'>
+              Move to v2
+            </MoveLink>
+          )}
           <ChainSelect />
 
           {/*
@@ -83,6 +90,16 @@ const StyledHeader = styled('header')(({ theme }) => {
     boxShadow: `0px 8px 20px 0px ${theme.palette.grey[200]}`,
   };
 });
+
+const MoveLink = styled(Link)(({ theme }) => ({
+  color: theme.palette.text.primary,
+  fontSize: '1.4rem',
+  whiteSpace: 'nowrap',
+  textUnderlineOffset: '0.3rem',
+  [theme.breakpoints.down('sm')]: {
+    display: 'none',
+  },
+}));
 
 const Actions = styled('div')({
   display: 'flex',

@@ -1,0 +1,21 @@
+{
+  "about": "Printed by the v2 app (services/sdk-setup.ts: buildSecretDerivationPayload, createKeystoreManagerFromSignature) for two well-known public test keys. Not written by hand.",
+  "accounts": [
+    {
+      "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "typedDataHash": "0x6194bee11bf2ce4cba775b50abf3ba6beb3d4c6a71f764a91d04af35ccdd9593",
+      "signature": "0x12b47dedd2debdb58e88e122e1204825dab8148fb110a2b7a8278030e9431e2b4e1928ae18b28d1d2ccf8a92d6b79455abfdb23206e60cfcae132343bd0b35f81c",
+      "viewingKey": "0x749af022bf7d52cad93609b35c81e020a5373fffbc2a7f193a4e910151b8cb61",
+      "nullifyingKey": "0x0a15aaf565245178ef1d964c6a732f90b65f4572a82f991e2df938c5adcc4a19",
+      "revocableKey": "0x15f69b3bca3eb466d8c7596a323b04396d481b757753c0b8c175bb4a20a305df"
+    },
+    {
+      "address": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+      "typedDataHash": "0x9fc18c1307afa93edce66248c0572c3dba11c7bd38f56e2cf7d5b3eee4df7406",
+      "signature": "0x3ea8047239030ec7f7e6cb6a5edf3a876a79f17957f37aff687c47852681a2017c5d1f6f013b5d715bfe22f613417edfa75e74552e58292d13ff2fa1a3815b111b",
+      "viewingKey": "0x5b34ff95fb3a8a87a0969eb0222ce943a40b55b2efe9212eb1aa4d187e6e2f0a",
+      "nullifyingKey": "0x05408dbe7e0bd52fdbd7331f89ad7bd9e00a481c76e0e9e06bdfe11762b24bbe",
+      "revocableKey": "0x062fff5d6cac324bd33fd0d88456c3fde04a1e49b3b5e565e406bd585cc9e710"
+    }
+  ]
+}

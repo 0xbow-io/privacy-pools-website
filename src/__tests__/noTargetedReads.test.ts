@@ -40,7 +40,7 @@ const RULES: Rule[] = [
   {
     pattern: /waitForTransactionReceipt\(/,
     reason: 'receipt polling. Allowed only for a hash THIS wallet broadcast; relayed hashes use waitForRelayedReceipt.',
-    allow: ['src/hooks/useDeposit.ts', 'src/hooks/useExit.ts'],
+    allow: ['src/hooks/useDeposit.ts', 'src/hooks/useExit.ts', 'src/moveToV2/wallet.ts'],
   },
   {
     // `refetchInterval: 30_000` passes; `refetchInterval: busy ? false : 30_000` does not.

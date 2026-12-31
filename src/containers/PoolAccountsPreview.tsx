@@ -72,7 +72,7 @@ export const PoolAccountsPreview = () => {
             <UserPoolsStats selectedChainIds={selectedChainIds} />
 
             <ActionMenuContainer>
-              <ActionMenu />
+              <ActionMenu withMove />
             </ActionMenuContainer>
           </>
         )}

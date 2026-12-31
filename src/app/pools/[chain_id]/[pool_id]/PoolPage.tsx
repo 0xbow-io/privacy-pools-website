@@ -13,6 +13,7 @@ import { ChainAssets, chainData } from '~/config';
 import { ibm_plex_mono } from '~/config/fonts';
 import { Section, PAContainer, ActionMenu, ChainTokenSelectorDropdown } from '~/containers';
 import { useAuthContext, useGoTo, useModal, useAccountContext, useChainContext } from '~/hooks';
+import { MoveEntry } from '~/moveToV2/MoveEntry';
 import { AllEventsResponse, ModalType, ReviewStatus } from '~/types';
 import { ROUTER, aspClient, fetchFxnPrice } from '~/utils';
 
@@ -507,6 +508,8 @@ export const PoolPage = ({ chainId, poolId }: PoolPageProps) => {
             </Stack>
           </Stack>
         </Section>
+
+        {currentPoolInfo && <MoveEntry chainId={parsedChainId} asset={currentPoolInfo.asset} />}
 
         {/* Stats Section */}
         <StatsContainer>

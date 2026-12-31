@@ -17,6 +17,12 @@ interface BaseModalProps {
   sx?: SxProps<Theme>;
   hasBackground?: boolean;
   isClosable?: boolean;
+  /** Instead of closing: for a modal that has to ask first. */
+  onClose?: () => void;
+  /** Hides it when closed, with all it holds. */
+  keepMounted?: boolean;
+  /** Above what scrolls. */
+  top?: React.ReactNode;
 }
 
 export const BaseModal = ({
@@ -27,26 +33,40 @@ export const BaseModal = ({
   sx,
   hasBackground,
   isClosable = true,
+  onClose,
+  keepMounted = false,
+  top,
 }: BaseModalProps) => {
   const { modalOpen, closeModal } = useModal();
+  const close = onClose ?? closeModal;
+
+  const isOpen = type === modalOpen;
 
   const handleClose = () => {
     if (isClosable) {
-      closeModal();
+      close();
     }
   };
 
   return (
-    <SModal open={type === modalOpen} onClose={handleClose} data-test={dataTest} sx={sx}>
+    <SModal
+      open={isOpen}
+      onClose={handleClose}
+      keepMounted={keepMounted}
+      data-test={dataTest}
+      // One that is kept mounted has no closing transition to hide it.
+      sx={isOpen ? sx : { display: 'none' }}
+    >
       <ModalContainer size={size} hasBackground={hasBackground}>
         {isClosable && (
           <ModalHeader>
-            <SIconButton onClick={closeModal} className='close-button' data-testid='close-modal-button'>
+            <SIconButton onClick={close} className='close-button' data-testid='close-modal-button'>
               <Close size={24} />
             </SIconButton>
           </ModalHeader>
         )}
 
+        {top}
         <ModalScroll>{children}</ModalScroll>
       </ModalContainer>
     </SModal>
