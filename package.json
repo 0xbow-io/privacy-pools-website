@@ -1,7 +1,7 @@
 {
   "name": "privacy-pools-website",
   "private": true,
-  "version": "2.15.1",
+  "version": "2.18.0",
   "type": "module",
   "license": "MIT",
   "author": "Wonderland",
@@ -51,7 +51,7 @@
     "@tanstack/react-query": "5.56.2",
     "@vercel/analytics": "1.5.0",
     "import-in-the-middle": "1.14.4",
-    "next": "15.5.25",
+    "next": "15.5.28",
     "porto": "0.0.91",
     "poseidon-lite": "0.3.0",
     "react": "19.2.3",

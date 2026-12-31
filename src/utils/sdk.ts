@@ -119,9 +119,8 @@ const logFetchConfig = new Map<
   [
     1,
     {
-      // HyperSync gives up on a query after 10s. The busiest pools take 6s or more
-      // for 1.5M blocks and often hit that limit, so no account loads. 500k
-      // blocks take 2-4s, and the whole scan takes no longer.
+      // HyperRPC stops a query after about 10 s. By 2026-12 reading the ETH pool's
+      // withdrawals from one 1.5M-block chunk took longer than that.
       blockChunkSize: 500000,
       concurrency: 1,
       chunkDelayMs: 0,
