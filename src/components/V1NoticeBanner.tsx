@@ -2,9 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
-import { alpha, styled } from '@mui/material';
-import { V1_NOTICE_TEXT, V1_NOTICE_URL } from '~/utils/v1Notice';
-import { V2_APP_URL } from '~/utils/v2Link';
+import { styled } from '@mui/material';
+import { parseNotice, V1_NOTICE_TEXT, V1_NOTICE_URL } from '~/utils/v1Notice';
 
 const HEIGHT_VAR = '--v1-notice-height';
 
@@ -32,10 +31,17 @@ export const V1NoticeBanner = () => {
     <Root ref={bannerRef} role='status' data-testid='v1-notice'>
       <WarningAmberRoundedIcon fontSize='small' />
       <Text>
-        {V1_NOTICE_TEXT}{' '}
-        <NoticeLink href={V2_APP_URL} target='_blank' rel='noopener noreferrer'>
-          Go to v2
-        </NoticeLink>
+        {parseNotice(V1_NOTICE_TEXT)
+          .flat()
+          .map(({ text, url }, part) =>
+            url ? (
+              <InlineLink key={part} href={url} target='_blank' rel='noopener noreferrer'>
+                {text}
+              </InlineLink>
+            ) : (
+              text
+            ),
+          )}
         {V1_NOTICE_URL && (
           <>
             {' '}
@@ -51,28 +57,31 @@ export const V1NoticeBanner = () => {
 
 const Root = styled('div')(({ theme }) => ({
   width: '100%',
-  backgroundColor: alpha(theme.palette.warning.main, 0.12),
-  borderBottom: `1px solid ${alpha(theme.palette.warning.main, 0.3)}`,
+  // The red of the theme is a muted one.
+  backgroundColor: '#c62828',
   padding: '1.2rem 2rem',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   gap: '1rem',
-  color: theme.palette.warning.main,
+  color: theme.palette.common.white,
 }));
 
-const Text = styled('p')(({ theme }) => ({
+const Text = styled('p')(() => ({
   margin: 0,
   fontSize: '1.4rem',
   lineHeight: 1.4,
-  color: theme.palette.text.primary,
+  color: 'inherit',
 }));
 
-const NoticeLink = styled('a')(({ theme }) => ({
-  marginLeft: '0.4rem',
-  color: theme.palette.text.primary,
+const InlineLink = styled('a')(() => ({
+  color: 'inherit',
   fontWeight: 700,
   textDecoration: 'underline',
   textUnderlineOffset: '0.3rem',
+}));
+
+const NoticeLink = styled(InlineLink)(() => ({
+  marginLeft: '0.4rem',
   whiteSpace: 'nowrap',
 }));
