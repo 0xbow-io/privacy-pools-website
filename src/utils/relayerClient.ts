@@ -48,7 +48,11 @@ const fetchClient: FetchClient = {
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Relay request failed: ${response.status} ${response.statusText} - ${errorText}`);
+      throw new RelayerRequestError(
+        `Relay request failed: ${response.status} ${response.statusText} - ${errorText}`,
+        response.status,
+        errorText,
+      );
     }
 
     const data = await response.json();
