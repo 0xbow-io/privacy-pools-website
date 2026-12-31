@@ -5,6 +5,7 @@ import { styled } from '@mui/material/styles';
 import { CustomRpcButton, Disclaimer, Logo, Menu, SignInButton } from '~/components';
 import { ChainSelect } from '~/components/ChainSelect';
 import { MaintenanceBanner } from '~/components/MaintenanceBanner';
+import { V1NoticeBanner } from '~/components/V1NoticeBanner';
 import { VersionSwitch } from '~/components/VersionSwitch';
 import { useAuthContext } from '~/hooks';
 import { MigrationBanner } from '~/migration';
@@ -19,6 +20,7 @@ export const Header = () => {
   return (
     <HeaderWrapper>
       <Disclaimer />
+      <V1NoticeBanner />
       <MigrationBanner />
       <MaintenanceBanner />
 
@@ -33,7 +35,7 @@ export const Header = () => {
           {/* On phones the menu has it instead. */}
           {V2_MOVE_ENABLED && (
             <MoveLink href={ROUTER.moveToV2.base} data-testid='move-header-link'>
-              Move to v2
+              Migrate to v2
             </MoveLink>
           )}
           <ChainSelect />

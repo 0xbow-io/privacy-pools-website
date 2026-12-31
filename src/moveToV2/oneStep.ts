@@ -142,10 +142,14 @@ export const migrateTx = (withdrawal: OneStepWithdrawal, proof: CalldataProof, s
   value: 0n,
 });
 
-const post = (path: string, body: object): Promise<Response> =>
+/** A relayer that never answers must not hold the page. Sending takes longer: it may wait for the chain. */
+const ANSWER_WITHIN_MS = { quote: 30_000, relay: 120_000 };
+
+const post = (path: keyof typeof ANSWER_WITHIN_MS, body: object): Promise<Response> =>
   fetch(`${ONE_STEP_RELAYER_URL}/v1/${path}/evm/${MOVE_CHAIN_ID}/v1-migration`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(ANSWER_WITHIN_MS[path]),
     body: JSON.stringify(body, (_key, value) => (typeof value === 'bigint' ? value.toString() : value)),
   });
 
@@ -156,6 +160,15 @@ export const quoteOneStep = async (asset: Address, amount: bigint, migrator: Add
   if (response && [400, 404, 501].includes(response.status)) throw new OneStepUnavailable();
   if (!response?.ok) throw new MoveRefusal('Could not get a fee from the relayer. Nothing was sent. Try again.');
   return readOneStepQuote(await response.json().catch(() => null), amount, migrator);
+};
+
+/**
+ * How much less may arrive than was reviewed: 0.2%, and never more than half the reviewed fee. The fee
+ * follows the gas price, so it always moves a little.
+ */
+export const isWorseQuote = (next: OneStepQuote, reviewed: OneStepQuote): boolean => {
+  const [share, half] = [(reviewed.received * 2n) / 1000n, reviewed.fee / 2n];
+  return next.received < reviewed.received - (share < half ? share : half);
 };
 
 /** Throws `RelayerRequestError` on an answer other than yes: `isClearRefusal` tells which it was. */

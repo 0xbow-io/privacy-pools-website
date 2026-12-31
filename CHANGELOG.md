@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Move deposits to Privacy Pools v2 from v1, off unless `NEXT_PUBLIC_V2_MOVE=true` (#266)
+- Migrate several deposits to v2 in one go, with a list that is saved encrypted on the device (#267)
+- A notice window, a red banner and a switch that turns new deposits off, each set by an environment variable (#268)
 
 ### Changed
 

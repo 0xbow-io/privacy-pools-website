@@ -249,7 +249,7 @@ export const Menu = () => {
             <ListItemIcon>
               <ArrowRight size={16} />
             </ListItemIcon>
-            Move to v2
+            Migrate to v2
           </SMenuItem>
         )}
 

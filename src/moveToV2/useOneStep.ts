@@ -6,8 +6,17 @@ import type { PoolInfo } from '~/config';
 import type { generateWithdrawalProof, getMerkleProof } from '~/utils';
 import { hasOneStep, NATIVE_ASSET, V1_MIGRATOR, type MoveAsset } from './config';
 import { findPublished, roundedStart, type Landed } from './landing';
-import { checkOneStepFee, migrateTx, oneStepWithdrawal, quoteOneStep, relayOneStep, toCalldataProof } from './oneStep';
+import {
+  checkOneStepFee,
+  isWorseQuote,
+  migrateTx,
+  oneStepWithdrawal,
+  quoteOneStep,
+  relayOneStep,
+  toCalldataProof,
+} from './oneStep';
 import { readPendingMove, writePendingMove, type PendingMove } from './pending';
+import { noteMove } from './queue';
 import { MoveRefusal } from './refusal';
 import { readMoveRoute, requireMinimum } from './route';
 import { forgetTry, rememberTry, type Spend } from './settle';
@@ -103,7 +112,7 @@ export const useOneStep = ({
 
           // The relayer's quote is short-lived, so the one that is proved is asked for now.
           const quote = own ? review.quote : await quoteOneStep(asset.token ?? NATIVE_ASSET, amount, V1_MIGRATOR);
-          if (quote.received < (review.quote.received * 998n) / 1000n) {
+          if (isWorseQuote(quote, review.quote)) {
             setReview({ ...review, quote });
             throw new MoveRefusal('The fee went up. Check it and confirm again.');
           }
@@ -144,6 +153,7 @@ export const useOneStep = ({
                 setBusy('Confirm in your wallet');
                 // Written first: a page closed with the prompt open still knows what to look for.
                 writePendingMove(sent);
+                void noteMove(sent, spend.parentCommitment);
               });
               writePendingMove({ ...sent, moveTx });
             } catch (error) {
@@ -161,6 +171,7 @@ export const useOneStep = ({
           setBusy('Sending');
           rememberTry(record, spend);
           writePendingMove(record);
+          await noteMove(record, spend.parentCommitment);
           const outcome = await relayOneStep(withdrawal, calldataProof, BigInt(scope as bigint)).catch(
             (error: unknown) => (error instanceof Error ? error : new Error('No answer from the relayer')),
           );

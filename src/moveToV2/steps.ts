@@ -24,7 +24,7 @@ export const MOVE_STEPS: readonly Step[] = [
 export const ONE_STEP_STEPS: readonly Step[] = MOVE_STEPS.flatMap((step) => {
   if (step.id === 'wallet' || step.id === 'shield') return [];
   if (step.id !== 'sent') return [step];
-  return [{ ...step, name: 'Move sent', text: 'It lands on v2 in one transaction. Keep this page open to see it.' }];
+  return [{ ...step, name: 'Sent', text: 'It lands on v2 in one transaction. Keep this page open to see it.' }];
 });
 
 type Now = {

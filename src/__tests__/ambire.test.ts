@@ -84,6 +84,13 @@ describe('deposits made inside Ambire', () => {
     expect(found(service).map((a) => a.deposit.value)).toEqual([5n, 6n]);
   });
 
+  test('24 in a row that are not read are passed over, and the count starts again after each one found', async () => {
+    const service = account();
+    const pools = [await onChain(0, 5n), await onChain(25, 6n), await onChain(50, 7n)];
+    await addAmbireDeposits(service, PHRASE, ENTRYPOINT, [join(...pools)]);
+    expect(found(service).map((a) => a.deposit.value)).toEqual([5n, 6n, 7n]);
+  });
+
   test('what is left after two withdrawals is the note the pool holds, and the next secrets follow on', async () => {
     const service = account();
     const pool = await onChain(0, 100n, [{ withdrawn: 30n }, { withdrawn: 20n }]);

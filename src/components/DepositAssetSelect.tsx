@@ -5,6 +5,7 @@ import { useAccount } from 'wagmi';
 import { useModal, usePoolAccountsContext, useAccountContext } from '~/hooks';
 import { useChainContext } from '~/hooks/context/useChainContext';
 import { EventType, ModalType } from '~/types';
+import { V1_DEPOSITS_PAUSED } from '~/utils/v1Notice';
 
 export const DepositAssetSelect: React.FC = () => {
   const { maxDeposit } = useChainContext();
@@ -13,7 +14,7 @@ export const DepositAssetSelect: React.FC = () => {
   const { seed } = useAccountContext();
   const { address } = useAccount();
 
-  const isDepositDisabled = !address || !seed || !BigInt(maxDeposit);
+  const isDepositDisabled = V1_DEPOSITS_PAUSED || !address || !seed || !BigInt(maxDeposit);
 
   const handleClick = () => {
     setModalOpen(ModalType.DEPOSIT);
