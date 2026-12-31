@@ -43,7 +43,7 @@ export const useDeposit = () => {
   const decimals = poolDecimals(selectedPoolInfo, balanceBN);
   const { addNotification, getDefaultErrorMessage } = useNotifications();
   const { switchChainAsync } = useSwitchChain();
-  const { setModalOpen, setIsClosable } = useModal();
+  const { setModalOpen, closeModal, setIsClosable } = useModal();
   const { amount, setTransactionHash, vettingFeeBPS, selectedAlternativeToken } = usePoolAccountsContext();
   const [isLoading, setIsLoading] = useState(false);
   const { accountService, addPoolAccount, isScopeComplete } = useAccountContext();
@@ -117,7 +117,7 @@ export const useDeposit = () => {
     // Last stop before the wallet, whichever screen got here.
     if (V1_DEPOSITS_PAUSED) {
       addNotification('error', DEPOSITS_PAUSED_MESSAGE);
-      setModalOpen(ModalType.NONE);
+      closeModal();
       return;
     }
 

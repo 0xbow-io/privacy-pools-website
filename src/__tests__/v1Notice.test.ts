@@ -29,6 +29,12 @@ describe('v1 notice', () => {
     expect(notice.V1_DIALOG_TEXT).toBe('');
   });
 
+  it('trims the title and text of the window', async () => {
+    const notice = await load({ NEXT_PUBLIC_V1_DIALOG_TITLE: ' Title ', NEXT_PUBLIC_V1_DIALOG_TEXT: ' One. | Two. ' });
+    expect(notice.V1_DIALOG_TITLE).toBe('Title');
+    expect(notice.V1_DIALOG_TEXT).toBe('One. | Two.');
+  });
+
   it('reads paragraphs and https links of the window, and nothing else', async () => {
     const { parseNotice } = await load({});
     expect(parseNotice('See [this page](https://0xbow.io/x), please. | Second.')).toEqual([

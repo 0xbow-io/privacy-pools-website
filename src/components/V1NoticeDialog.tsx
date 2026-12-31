@@ -37,8 +37,8 @@ export const V1NoticeDialog = () => {
   };
 
   return (
-    <SModal open={open} aria-labelledby='v1-notice-title' data-testid='v1-notice-dialog'>
-      <ModalContainer size='medium'>
+    <SModal open={open} data-testid='v1-notice-dialog'>
+      <ModalContainer size='medium' role='dialog' aria-modal='true' aria-labelledby='v1-notice-title'>
         <ModalScroll>
           <Stack width='100%' gap='2.4rem' padding='3.2rem'>
             <Typography id='v1-notice-title' component='h2' fontSize='2.4rem' fontWeight={700} lineHeight={1.2}>
