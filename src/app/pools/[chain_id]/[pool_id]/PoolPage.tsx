@@ -16,6 +16,7 @@ import { useAuthContext, useGoTo, useModal, useAccountContext, useChainContext }
 import { MoveEntry } from '~/moveToV2/MoveEntry';
 import { AllEventsResponse, ModalType, ReviewStatus } from '~/types';
 import { ROUTER, aspClient, fetchFxnPrice } from '~/utils';
+import { SIGN_IN_CAPTION } from '~/utils/v1Notice';
 
 interface PoolPageProps {
   chainId: string;
@@ -679,7 +680,7 @@ export const PoolPage = ({ chainId, poolId }: PoolPageProps) => {
               <ConnectText variant='caption' onClick={handleConnect}>
                 Connect Wallet
               </ConnectText>
-              <STypography variant='caption'>to Sign in and Deposit</STypography>
+              <STypography variant='caption'>{SIGN_IN_CAPTION}</STypography>
             </Stack>
           </ConnectContainer>
         )}
