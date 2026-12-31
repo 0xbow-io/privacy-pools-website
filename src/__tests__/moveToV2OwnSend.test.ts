@@ -92,6 +92,13 @@ describe('a move sent from the user’s own wallet', () => {
     expect((await send()).result).toBeInstanceOf(NotSent);
   });
 
+  it('is not sent when the wallet finds too little for the gas', async () => {
+    sendTransaction.mockRejectedValue(new Error('insufficient funds for gas * price + value'));
+    const { result, onAsk } = await send();
+    expect(result).toBeInstanceOf(NotSent);
+    expect(onAsk).toHaveBeenCalledTimes(1);
+  });
+
   it('may have been sent when the wallet gives any other error', async () => {
     sendTransaction.mockRejectedValue(new Error('timeout'));
     const { result, onAsk } = await send();

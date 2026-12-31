@@ -14,6 +14,7 @@ import { ROUTER_ABI } from '~/moveToV2/deposit';
 import {
   checkOneStepFee,
   migrateTx,
+  isWorseQuote,
   MIGRATION_DATA,
   OneStepUnavailable,
   oneStepWithdrawal,
@@ -158,6 +159,19 @@ describe('the transaction', () => {
   });
 });
 
+describe('a fee that moved since the review', () => {
+  const of = (amount: bigint, fee: bigint) => ({ fee, received: amount - fee, feeRecipient: RELAYER });
+  it.each([
+    ['a little, on a small deposit', 30_000_000n, 774_000n, 800_000n, false],
+    ['over 0.2%, on a small deposit', 30_000_000n, 774_000n, 840_000n, true],
+    ['less than half as much again, on a large one', 10_000_000_000n, 774_000n, 1_100_000n, false],
+    ['more than that, on a large one', 10_000_000_000n, 774_000n, 1_200_000n, true],
+    ['down', 30_000_000n, 774_000n, 500_000n, false],
+  ])('%s', (_name, amount, before, now, worse) => {
+    expect(isWorseQuote(of(amount, now), of(amount, before))).toBe(worse);
+  });
+});
+
 describe('the relayer route', () => {
   const answer = (status: number, body: unknown = {}) => {
     const fetchMock = jest.fn(async () => new Response(JSON.stringify(body), { status }));
@@ -186,6 +200,17 @@ describe('the relayer route', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toMatch(/\/v1\/quote\/evm\/1\/v1-migration$/);
     expect(JSON.parse(init.body as string)).toEqual({ asset: RELAYER, amount: AMOUNT.toString() });
+  });
+
+  it('has a time limit, for the fee and for the move', async () => {
+    const fetchMock = answer(200, quoted());
+    await quote();
+    await relayOneStep({ processooor: V1_MIGRATOR, data: '0x' }, toCalldataProof(snark), 1n);
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls).toHaveLength(2);
+    for (const [, init] of calls) expect(init.signal).toBeInstanceOf(AbortSignal);
+    // Running out of time is no clear no: the move is still looked for.
+    expect(isClearRefusal(new DOMException('timed out', 'TimeoutError'))).toBe(false);
   });
 
   it('refused only when it said no', async () => {

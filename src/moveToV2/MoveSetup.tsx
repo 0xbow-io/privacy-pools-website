@@ -119,6 +119,8 @@ export const useMoveSetup = (address: Address | undefined, seed: string | null) 
     clear: () => {
       setIds(null);
       setAmounts({});
+      // Two rounds to one address would show they belong together, so it is typed again.
+      setChoices((all) => ({ ...all, typed: '' }));
     },
     complete: (picked: Ready[]) => completeSetup(choices, amounts, picked, { address, seed }),
     /** Back to what a saved list was started with. Null when it lacks something now, like a wallet. */

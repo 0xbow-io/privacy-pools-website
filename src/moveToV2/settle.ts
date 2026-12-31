@@ -37,17 +37,22 @@ export const forgetTry = (move: PendingMove): void => {
 export const spendOf = (published: bigint): Spend | undefined =>
   tries.find(({ move }) => move.published === published)?.spend;
 
-/** When what landed is not the move on screen. */
+/** When what landed is not the move on screen, or cannot be told apart from an earlier one. */
 export const overtakenText = (value: bigint, asset: Pick<MoveAsset, 'symbol' | 'decimals'>): string =>
-  `An earlier withdrawal of ${amountText(value, asset)} from this deposit went through. This one was not sent. Open the deposit again.`;
+  `An earlier withdrawal of ${amountText(value, asset)} from this deposit went through. Check where you sent it before you go on.`;
 
 const sameTarget = (a: PendingMove, b: PendingMove): boolean =>
   a.recipient === b.recipient && sameDestination(destinationOf(a), destinationOf(b));
 
 /** The try that landed. Null when it was not made here, or when two that differ would look the same. */
 const moveBehind = (landed: Landed, current: PendingMove | null): PendingMove | null => {
-  if (current?.published === landed.published) return current;
-  const [first, ...others] = tries.map(({ move }) => move).filter(({ published }) => published === landed.published);
+  const same = tries.map(({ move }) => move).filter(({ published }) => published === landed.published);
+  if (current?.published === landed.published) {
+    // In two steps the address on screen is kept: what it holds shows whether the funds are there.
+    const sure = current.recipient !== null || current.moveTx === landed.transactionHash;
+    return sure || same.every((other) => sameTarget(other, current)) ? current : null;
+  }
+  const [first, ...others] = same;
   return first && others.every((other) => sameTarget(first, other)) ? first : null;
 };
 

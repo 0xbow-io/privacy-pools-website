@@ -6,7 +6,15 @@ import type { PoolInfo } from '~/config';
 import type { generateWithdrawalProof, getMerkleProof } from '~/utils';
 import { hasOneStep, NATIVE_ASSET, V1_MIGRATOR, type MoveAsset } from './config';
 import { findPublished, roundedStart, type Landed } from './landing';
-import { checkOneStepFee, migrateTx, oneStepWithdrawal, quoteOneStep, relayOneStep, toCalldataProof } from './oneStep';
+import {
+  checkOneStepFee,
+  isWorseQuote,
+  migrateTx,
+  oneStepWithdrawal,
+  quoteOneStep,
+  relayOneStep,
+  toCalldataProof,
+} from './oneStep';
 import { readPendingMove, writePendingMove, type PendingMove } from './pending';
 import { noteMove } from './queue';
 import { MoveRefusal } from './refusal';
@@ -104,7 +112,7 @@ export const useOneStep = ({
 
           // The relayer's quote is short-lived, so the one that is proved is asked for now.
           const quote = own ? review.quote : await quoteOneStep(asset.token ?? NATIVE_ASSET, amount, V1_MIGRATOR);
-          if (quote.received < (review.quote.received * 998n) / 1000n) {
+          if (isWorseQuote(quote, review.quote)) {
             setReview({ ...review, quote });
             throw new MoveRefusal('The fee went up. Check it and confirm again.');
           }
