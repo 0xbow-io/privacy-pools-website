@@ -6,6 +6,7 @@ import { BackButton } from '~/components';
 import { SeedPhraseForm } from '~/containers/SeedPhraseForm';
 import { useAuthContext, useGoTo, useAccountContext, useNotifications } from '~/hooks';
 import { FOOTER_HEIGHT, ROUTER, verifyAndSanitizeSeedPhrase } from '~/utils';
+import { V2_MOVE_ENABLED } from '~/utils/v2Move';
 
 export const LoadHistoryFile = () => {
   const goTo = useGoTo();
@@ -102,6 +103,12 @@ export const LoadHistoryFile = () => {
         <Typography variant='h5' fontWeight='bold' align='center'>
           Load your Account
         </Typography>
+        {V2_MOVE_ENABLED && authMethod === 'manual' && (
+          <Typography variant='body2' align='center' data-testid='load-ambire'>
+            Deposited inside Ambire? Use the recovery phrase of that Ambire wallet. It also controls everything else in
+            that wallet.
+          </Typography>
+        )}
       </Stack>
 
       <SeedPhraseForm

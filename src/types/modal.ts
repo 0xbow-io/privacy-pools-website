@@ -14,4 +14,5 @@ export enum ModalType {
   SELF_REPORT = 'SELF_REPORT',
   MIGRATION = 'MIGRATION',
   CUSTOM_RPC = 'CUSTOM_RPC',
+  MOVE_TO_V2 = 'MOVE_TO_V2',
 }

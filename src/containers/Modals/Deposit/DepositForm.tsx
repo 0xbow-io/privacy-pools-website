@@ -34,6 +34,7 @@ import { getStakedTokenPreview } from '~/utils/alternativeTokenDeposit';
 import type { PoolStats } from '~/utils/aspClient';
 import { getBestYieldOpportunity, formatAPY } from '~/utils/poolUtils';
 import { fetchSUSDSAPY } from '~/utils/sUSDSYield';
+import { V1_DEPOSITS_PAUSED } from '~/utils/v1Notice';
 import { LinksSection } from '../LinksSection';
 import { EtherIcon } from '~/assets/coins/ether';
 
@@ -314,7 +315,13 @@ export const DepositForm = () => {
 
   const amountHasError = !!Number(amount) && (!isValidAmount || !isEnoughBalance);
   const isDepositDisabled =
-    !isEnoughBalance || !isValidAmount || amountHasError || isMaxAmount || !asp || isAssetConfigLoading;
+    V1_DEPOSITS_PAUSED ||
+    !isEnoughBalance ||
+    !isValidAmount ||
+    amountHasError ||
+    isMaxAmount ||
+    !asp ||
+    isAssetConfigLoading;
 
   const errorMessage = useMemo(() => {
     if (!inputAmount) return '';

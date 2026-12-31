@@ -17,6 +17,7 @@ import {
   ChainConfig,
   PoolInfo,
   PoolEventsError,
+  type DataService,
 } from '@0xbow/privacy-pools-core-sdk';
 import { captureException, withScope } from '@sentry/nextjs';
 import { Hex } from 'viem';
@@ -30,9 +31,11 @@ import {
   whitelistedChains,
 } from '~/config';
 import { PoolAccount, ReviewStatus } from '~/types';
+import { addAmbireDeposits, AMBIRE_CHAIN_ID, withdrawalSecrets, type AmbirePool } from '~/utils/ambire';
 import { anchorChains, anchorTargets } from '~/utils/blockAnchors';
 import { nowSeconds, recordTransactionTimestamp, resolveAccountTimestamps } from '~/utils/blockTimestamps';
 import { createDataService } from '~/utils/dataService';
+import { V2_MOVE_ENABLED } from '~/utils/v2Move';
 
 // How long anchoring may keep going after the event scan has finished.
 const ANCHOR_GRACE_MS = 10_000;
@@ -302,6 +305,28 @@ export const createAccount = (seed: string) => {
   return accountService;
 };
 
+/** The same reads, keeping what each pool on Ambire's chain answered so it is not asked again. */
+const keepingEvents = (source: DataService) => {
+  const kept = new Map<bigint, Partial<Record<'deposits' | 'withdrawals' | 'ragequits', unknown>>>();
+  const keep =
+    (name: 'deposits' | 'withdrawals' | 'ragequits', read: (pool: PoolInfo) => Promise<unknown>) =>
+    async (pool: PoolInfo) => {
+      const events = await read(pool);
+      if (pool.chainId === AMBIRE_CHAIN_ID) kept.set(pool.scope, { ...kept.get(pool.scope), [name]: events });
+      return events;
+    };
+  const service = {
+    getDeposits: keep('deposits', (pool) => source.getDeposits(pool)),
+    getWithdrawals: keep('withdrawals', (pool) => source.getWithdrawals(pool)),
+    getRagequits: keep('ragequits', (pool) => source.getRagequits(pool)),
+  } as unknown as DataService;
+  const pools = () =>
+    [...kept].flatMap(([scope, { deposits, withdrawals, ragequits }]) =>
+      deposits && withdrawals && ragequits ? [{ scope, deposits, withdrawals, ragequits } as AmbirePool] : [],
+    );
+  return { service, pools };
+};
+
 export const loadAccount = async (
   seed: string,
 ): Promise<{
@@ -320,7 +345,12 @@ export const loadAccount = async (
 
   let result: Awaited<ReturnType<typeof AccountService.initializeWithEvents>>;
   try {
-    result = await AccountService.initializeWithEvents(dataService, { mnemonic: seed }, pools);
+    const events = keepingEvents(dataService);
+    result = await AccountService.initializeWithEvents(events.service, { mnemonic: seed }, pools);
+    const ambirePool = chainData[AMBIRE_CHAIN_ID]?.poolInfo[0];
+    if (V2_MOVE_ENABLED && ambirePool) {
+      await addAmbireDeposits(result.account, seed, ambirePool.entryPointAddress, events.pools());
+    }
   } finally {
     setTimeout(() => anchoring.abort(), ANCHOR_GRACE_MS);
   }
@@ -355,19 +385,10 @@ export const loadAccount = async (
   };
 };
 
-// TODO(sdk@1.5.0): drop the `index` argument and let the SDK derive it. On 1.4.0
-// the SDK infers the next index from `poolAccounts.length`, which is the same
-// unsafe derivation as computing it here; the incomplete-scope guard in
-// useDeposit is what actually prevents the collision today. Once 1.5.0 lands the
-// SDK records `depositIndex` per account, derives the next index from it, and
-// throws for an incomplete scope on its own.
-export const createDepositSecrets = (accountService: AccountService, scope: Hash, index: bigint) => {
-  return accountService.createDepositSecrets(scope, index);
-};
+export { createDepositSecrets, nextDepositIndex } from '~/utils/depositIndex';
 
-export const createWithdrawalSecrets = (accountService: AccountService, commitment: AccountCommitment) => {
-  return accountService.createWithdrawalSecrets(commitment);
-};
+export const createWithdrawalSecrets = (accountService: AccountService, commitment: AccountCommitment) =>
+  withdrawalSecrets(accountService, commitment);
 
 export const addPoolAccount = (
   accountService: AccountService,
@@ -382,6 +403,9 @@ export const addPoolAccount = (
     /** block.timestamp when the caller knows it; defaults to "now", since the
      *  caller has just seen the transaction confirm. Never looked up. */
     timestamp?: bigint;
+    /** The index the deposit secrets were derived at (from createDepositSecrets).
+     *  Recording it is what lets the SDK hand out the next index safely. */
+    depositIndex?: bigint;
   },
 ) => {
   const accountInfo = accountService.addPoolAccount(
@@ -392,6 +416,7 @@ export const addPoolAccount = (
     newPoolAccount.label,
     newPoolAccount.blockNumber,
     newPoolAccount.txHash,
+    newPoolAccount.depositIndex !== undefined ? { depositIndex: newPoolAccount.depositIndex } : undefined,
   );
   recordTransactionTimestamp(newPoolAccount.txHash, newPoolAccount.timestamp ?? nowSeconds());
 

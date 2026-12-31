@@ -9,6 +9,9 @@ export const ROUTER = {
       create: '/account/create',
     },
   },
+  moveToV2: {
+    base: '/move-to-v2',
+  },
   poolAccounts: {
     base: '/pool-accounts',
   },

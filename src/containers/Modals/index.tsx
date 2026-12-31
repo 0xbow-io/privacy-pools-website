@@ -1,5 +1,6 @@
 import { NewsletterSubscriptionModal } from '~/components';
 import { MigrationModal } from '~/migration';
+import { MoveModal, MoveResume } from '~/moveToV2';
 import { ActivityDetails } from './ActivityDetails';
 import { ConnectModal } from './Connect';
 import { CustomRpcModal } from './CustomRpc';
@@ -30,6 +31,8 @@ export const Modals = () => {
       <ExitConfirmModal />
       <SelfReportModal />
       <CustomRpcModal />
+      <MoveModal />
+      <MoveResume />
     </>
   );
 };
