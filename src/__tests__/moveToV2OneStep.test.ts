@@ -203,12 +203,15 @@ describe('the relayer route', () => {
   });
 
   it('has a time limit, for the fee and for the move', async () => {
+    const limit = jest.spyOn(AbortSignal, 'timeout');
     const fetchMock = answer(200, quoted());
     await quote();
     await relayOneStep({ processooor: V1_MIGRATOR, data: '0x' }, toCalldataProof(snark), 1n);
     const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
     expect(calls).toHaveLength(2);
-    for (const [, init] of calls) expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(limit.mock.calls).toEqual([[30_000], [120_000]]);
+    calls.forEach(([, init], index) => expect(init.signal).toBe(limit.mock.results[index].value));
+    limit.mockRestore();
     // Running out of time is no clear no: the move is still looked for.
     expect(isClearRefusal(new DOMException('timed out', 'TimeoutError'))).toBe(false);
   });
