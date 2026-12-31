@@ -1,6 +1,7 @@
 'use client';
 
 // The frame of the flow: its four steps, its rows, and the bar at its bottom.
+import type { ReactNode } from 'react';
 import { CheckmarkFilled } from '@carbon/icons-react';
 import { Box, Stack, styled, Typography } from '@mui/material';
 import { Text } from './MoveParts';
@@ -99,7 +100,7 @@ const StepNumber = styled('span')(({ theme }) => ({
 
 /** Stays in reach however long the list is. As wide as the modal, whose sides are `FLOW_PADDING`. */
 export const FLOW_PADDING = '2.4rem';
-export const Footer = styled(Stack)(({ theme }) => ({
+const FooterBar = styled(Stack)(({ theme }) => ({
   position: 'sticky',
   bottom: 0,
   zIndex: 1,
@@ -118,6 +119,11 @@ export const Footer = styled(Stack)(({ theme }) => ({
   // Side by side, or each as wide as the window.
   '@media (max-width: 600px)': { '& > button, & > a': { flexGrow: 1 } },
 }));
+
+export const Footer = ({ children }: { children: ReactNode }) => <FooterBar data-footer>{children}</FooterBar>;
+
+/** The footer closes the modal off by itself. Anything else that is last must not touch the edge. */
+export const NOT_CLOSED_OFF = '&:not(:has([data-footer])), &:has([data-below-footer])';
 
 export const HeadRow = styled(Stack)(({ theme }) => ({
   flexDirection: 'row',

@@ -11,7 +11,7 @@ import { useAccountContext, useAuthContext, useChainContext, useModal } from '~/
 import { ModalType } from '~/types';
 import { V2_APP_URL } from '~/utils/v2Link';
 import { V2_MOVE_URL } from '~/utils/v2Move';
-import { FLOW_PADDING, FlowHeader, Footer } from './FlowParts';
+import { FLOW_PADDING, FlowHeader, Footer, NOT_CLOSED_OFF } from './FlowParts';
 import { DoneNote, registerNote, V1KeyAccount } from './MoveFields';
 import {
   Card,
@@ -562,13 +562,17 @@ export const MoveFlow = ({ inModal = false }: { inModal?: boolean }) => {
         />
       )}
 
-      {seed !== null && showPick && <V1KeyAccount />}
+      {seed !== null && showPick && (
+        <Box width='100%' data-below-footer>
+          <V1KeyAccount />
+        </Box>
+      )}
     </Page>
   );
 };
 
 const Waiting = ({ shielded }: { shielded: Shielded[] }) => (
-  <Card data-testid='move-shielded'>
+  <Card data-testid='move-shielded' data-below-footer>
     <Title>Waiting for approval</Title>
     <Text>v2 shows when each one is approved. Then it can be spent privately.</Text>
     {shielded.map((one, index) => (
@@ -605,5 +609,6 @@ const Page = styled(Stack, { shouldForwardProp: (prop) => prop !== 'inModal' })<
     alignItems: 'flex-start',
     gap: '2rem',
     padding: inModal ? `${FLOW_PADDING} ${FLOW_PADDING} 0` : `0 ${FLOW_PADDING} 4rem`,
+    ...(inModal && { [NOT_CLOSED_OFF]: { paddingBottom: FLOW_PADDING } }),
   }),
 );
