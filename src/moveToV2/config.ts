@@ -23,7 +23,7 @@ export const MOVE_CHAINS: Record<number, MoveChain> = {
   1: { gasCoin: 'ETH', minTip: 100_000_000n, minReserve: 0n, blocksPerSlot: 1n },
   10: { gasCoin: 'ETH', minTip: 0n, minReserve: 50_000_000_000_000n, blocksPerSlot: 6n },
   56: { gasCoin: 'BNB', minTip: 0n, walletPriced: 1_000_000_000n, minReserve: 0n, blocksPerSlot: 27n },
-  42161: { gasCoin: 'ETH', minTip: 0n, minReserve: 200_000_000_000_000n, blocksPerSlot: 40n },
+  42161: { gasCoin: 'ETH', minTip: 0n, minReserve: 100_000_000_000_000n, blocksPerSlot: 40n },
 };
 
 /** The v2 contracts, the same on every chain. Never taken from a server: a deposit only ever goes to these. */
