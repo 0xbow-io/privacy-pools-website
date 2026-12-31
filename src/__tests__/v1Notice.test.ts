@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
-const KEYS = ['NEXT_PUBLIC_V1_DEPOSITS_PAUSED', 'NEXT_PUBLIC_V1_NOTICE_TEXT', 'NEXT_PUBLIC_V1_NOTICE_URL'] as const;
+const KEYS = [
+  'NEXT_PUBLIC_V1_DEPOSITS_PAUSED',
+  'NEXT_PUBLIC_V1_NOTICE_TEXT',
+  'NEXT_PUBLIC_V1_NOTICE_URL',
+  'NEXT_PUBLIC_V1_DIALOG_TITLE',
+  'NEXT_PUBLIC_V1_DIALOG_TEXT',
+] as const;
 
 const load = async (env: Partial<Record<(typeof KEYS)[number], string>>) => {
   for (const key of KEYS) delete process.env[key];
@@ -19,6 +25,18 @@ describe('v1 notice', () => {
     expect(notice.V1_DEPOSITS_PAUSED).toBe(false);
     expect(notice.V1_NOTICE_TEXT).toBe('');
     expect(notice.V1_NOTICE_URL).toBeUndefined();
+    expect(notice.V1_DIALOG_TITLE).toBe('');
+    expect(notice.V1_DIALOG_TEXT).toBe('');
+  });
+
+  it('reads paragraphs and https links of the window, and nothing else', async () => {
+    const { parseNotice } = await load({});
+    expect(parseNotice('See [this page](https://0xbow.io/x), please. | Second.')).toEqual([
+      [{ text: 'See ' }, { text: 'this page', url: 'https://0xbow.io/x' }, { text: ', please.' }],
+      [{ text: 'Second.' }],
+    ]);
+    expect(parseNotice('[x](javascript:alert(1)) <b>y</b>')).toEqual([[{ text: '[x](javascript:alert(1)) <b>y</b>' }]]);
+    expect(parseNotice(' | ')).toEqual([]);
   });
 
   it('pauses deposits only on the exact value true', async () => {

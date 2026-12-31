@@ -13,3 +13,25 @@ export const V1_NOTICE_URL = /^https:\/\//.test(process.env.NEXT_PUBLIC_V1_NOTIC
   : undefined;
 
 export const DEPOSITS_PAUSED_MESSAGE = 'New deposits are closed on v1. You can still withdraw.';
+
+/** A window to agree to before the site can be used. It only shows when both are set. */
+export const V1_DIALOG_TITLE = (process.env.NEXT_PUBLIC_V1_DIALOG_TITLE || '').trim();
+export const V1_DIALOG_TEXT = (process.env.NEXT_PUBLIC_V1_DIALOG_TEXT || '').trim();
+
+type NoticePart = { text: string; url?: string };
+
+/** Paragraphs are split by `|`, and a link is written `[text](https://...)`. Anything else stays text. */
+export const parseNotice = (notice: string): NoticePart[][] =>
+  notice
+    .split('|')
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .map((paragraph) =>
+      paragraph
+        .split(/(\[[^\]]+\]\(https:\/\/[^\s)]+\))/)
+        .filter(Boolean)
+        .map((part) => {
+          const link = /^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(part);
+          return link ? { text: link[1], url: link[2] } : { text: part };
+        }),
+    );
