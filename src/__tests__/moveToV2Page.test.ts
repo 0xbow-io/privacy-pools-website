@@ -15,6 +15,8 @@ let accounts: Record<string, object[]> = {};
 let isLogged = true;
 let deployed = true;
 let registered = true;
+let registering: Promise<void> = Promise.resolve();
+let seed: string | null = null;
 let relayerCan = true;
 let givesBack = true;
 let signedIn = true;
@@ -56,7 +58,7 @@ jest.unstable_mockModule(`${src}/config/index.ts`, () => {
 jest.unstable_mockModule(`${src}/hooks/index.ts`, () => ({
   useAccountContext: () => ({
     poolAccountsByChainScope: accounts,
-    seed: null,
+    seed,
     hasProcessedInitialDeposits: processed,
     incompleteScopes: [],
     isLoading: loading,
@@ -136,6 +138,7 @@ jest.unstable_mockModule(`${src}/moveToV2/wallet.ts`, () => ({
   failedMoveBlock: async () => null,
 }));
 const registerAccount = jest.fn(async () => {
+  await registering;
   registered = true;
 });
 jest.unstable_mockModule(`${src}/moveToV2/register.ts`, () => ({ registerAccount }));
@@ -211,6 +214,7 @@ const { MovePage } = await import('~/moveToV2/MovePage');
 const { MoveModal } = await import('~/moveToV2/MoveModal');
 const { MoveButton } = await import('~/moveToV2/MoveButton');
 const { MoveResume } = await import('~/moveToV2/MoveResume');
+const { V1KeyAccount } = await import('~/moveToV2/MoveFields');
 
 let root: Root;
 let container: HTMLDivElement;
@@ -524,6 +528,25 @@ describe('the move page', () => {
   });
 });
 
+describe('the account key', () => {
+  afterEach(() => {
+    seed = null;
+  });
+
+  it('leaves the screen with the account it belongs to', async () => {
+    const show = () => act(async () => root.render(createElement(V1KeyAccount, {})));
+    seed = 'test test test test test test test test test test test junk';
+    await show();
+    await press('move-v1-key-account');
+    await press('move-key-reveal');
+    expect(find('move-account-key')?.textContent).toBeTruthy();
+    seed = null;
+    await show();
+    expect(find('move-account-key')).toBeNull();
+    expect(find('move-v1-key-account')).not.toBeNull();
+  });
+});
+
 describe('the move modal', () => {
   const theme = getMuiThemeConfig(customTheme);
   const site = (more?: ReturnType<typeof createElement>) =>
@@ -633,6 +656,26 @@ describe('the move modal', () => {
     await site(createElement(MovePage));
     expect(find('move-elsewhere')).not.toBeNull();
     expect(find('move-page')).toBeNull();
+  });
+
+  it('asks before it closes while the v2 account is being made', async () => {
+    accounts = { '1-7': [deposit(1, 1n)] };
+    registered = false;
+    let finish = () => {};
+    registering = new Promise((resolve) => (finish = resolve));
+    await site();
+    await press('move-button');
+    await press('move-picked');
+    await press('move-continue');
+    await press('move-register');
+    await close();
+    expect(find('move-close-ask')).not.toBeNull();
+    await press('move-close-anyway');
+    expect(find('move-resume')?.textContent).toContain('Moving to v2');
+    await press('move-resume-button');
+    await act(async () => finish());
+    expect(find('move-review-item')).not.toBeNull();
+    registering = Promise.resolve();
   });
 
   it('comes back from the bar to funds that are not shielded, after a reload', async () => {

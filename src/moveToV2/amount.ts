@@ -21,7 +21,8 @@ export const readAmount = (
   if (text === '') return { problem: 'Enter an amount.' };
   if (!/^(\d+\.?\d*|\.\d+)$/.test(text)) return { problem: 'Enter a number, like 0.5.' };
   // `parseUnits` rounds what does not fit, and this has to be exactly what was typed.
-  if ((text.split('.')[1] ?? '').length > decimals) return { problem: `${symbol} has ${decimals} decimals at most.` };
+  if ((text.split('.')[1] ?? '').replace(/0+$/, '').length > decimals)
+    return { problem: `${symbol} has ${decimals} decimals at most.` };
   const amount = parseUnits(text as `${number}`, decimals);
   if (amount === 0n) return { problem: 'Enter an amount above zero.' };
   if (amount > balance) return { problem: `This deposit holds ${amountText(balance, { symbol, decimals })}.` };

@@ -30,6 +30,9 @@ describe('move to v2', () => {
     expect(takeReturnToMove()).toBe(false);
     returnToMoveAfterSignIn();
     expect([takeReturnToMove(), takeReturnToMove()]).toEqual([true, false]);
+    // One that was given up on does not count for a sign-in much later.
+    sessionStorage.setItem('pp_move_to_v2_return', String(Date.now() - 11 * 60_000));
+    expect(takeReturnToMove()).toBe(false);
   });
 
   it('opens the page with nothing about the deposit in the link', async () => {

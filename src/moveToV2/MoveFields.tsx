@@ -165,6 +165,12 @@ export const DoneNote = ({ destination }: { destination: Destination }) => {
 export const V1KeyAccount = ({ owner }: { owner?: Address }) => {
   const { seed } = useAccountContext();
   const [open, setOpen] = useState(false);
+  // Signed out, or in to another account: a key on screen is not theirs any more.
+  const [shownFor, setShownFor] = useState(seed);
+  if (shownFor !== seed) {
+    setShownFor(seed);
+    setOpen(false);
+  }
   /** Made when asked for, and handed to the screen only. */
   const read = async (): Promise<string | null> =>
     seed === null || (owner && !isAddressEqual(v1KeyAccount(seed).address, owner)) ? null : accountKeyOf(seed);

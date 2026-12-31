@@ -32,7 +32,7 @@ export const v2AccountTypedData = (address: Address) =>
 
 /** An EIP-7702 delegation (0xef0100…) still signs with the wallet's own key. Any other code does not. */
 export const isContractWallet = (code: string | null | undefined): boolean =>
-  !!code && code !== '0x' && !code.toLowerCase().startsWith('0xef0100');
+  !!code && code !== '0x' && !/^0xef0100[0-9a-f]{40}$/i.test(code);
 
 type ConnectorLike = { id?: string; getProvider?: () => Promise<unknown> };
 

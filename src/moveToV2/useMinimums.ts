@@ -3,6 +3,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { useConfig } from 'wagmi';
 import { getPublicClient } from 'wagmi/actions';
+import { V2_MOVE_ENABLED } from '~/utils/v2Move';
 import { MOVE_CHAINS } from './config';
 import { readMinimums } from './route';
 import type { Minimums } from './list';
@@ -22,6 +23,7 @@ export const useMinimums = (): Minimums => {
     queries: CHAIN_IDS.map((chainId) => ({
       queryKey: ['v2_move_minimums', chainId],
       queryFn: () => readMinimums(getPublicClient(config, { chainId }) as PublicClient, chainId),
+      enabled: V2_MOVE_ENABLED,
       staleTime: Infinity,
       gcTime: Infinity,
       refetchOnWindowFocus: false,

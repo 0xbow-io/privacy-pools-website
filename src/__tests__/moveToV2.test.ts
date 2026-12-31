@@ -91,6 +91,8 @@ describe('the v2 account', () => {
     expect(isContractWallet('0x')).toBe(false);
     expect(isContractWallet('0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b')).toBe(false);
     expect(isContractWallet('0x6080')).toBe(true);
+    // Only the exact form is a delegation.
+    expect(isContractWallet('0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b00')).toBe(true);
   });
 
   it('takes one signature only from wallets known to repeat it', async () => {

@@ -20,6 +20,7 @@ describe('the amount to move', () => {
       ['0.000001', 1n],
       ['.5', 500_000n],
       ['1.', 1_000_000n],
+      ['1.50000000', 1_500_000n],
     ] as const) {
       expect(readAmount(typed, balance, USDC)).toEqual({ amount });
     }

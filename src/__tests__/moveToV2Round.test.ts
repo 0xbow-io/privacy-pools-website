@@ -202,6 +202,12 @@ describe('what is saved', () => {
     );
   });
 
+  it('refuses a start that would never run out', () => {
+    const saved = encodePendingMove(move).replace('"startedAt":1', '"startedAt":1e999');
+    expect(saved).toContain('1e999');
+    expect(decodePendingMove(saved)).toBeNull();
+  });
+
   it('puts a withdrawal aside and takes it up again', () => {
     writePendingMove(move);
     shieldLater();

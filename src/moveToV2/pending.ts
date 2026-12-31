@@ -96,7 +96,7 @@ export const decodePendingMove = (raw: string | null): PendingMove | null => {
     const own = value.recipient === null && isAddressText(value.sender);
     if (!own && !isAddressText(value.recipient)) return null;
     if (!isDigits(value.received) || !isDigits(value.published) || !isDigits(value.fromBlock)) return null;
-    if (typeof value.startedAt !== 'number') return null;
+    if (!Number.isFinite(value.startedAt)) return null;
     const destination = readNamedDestination(value.destination);
     // One we cannot read must not turn into the wallet's own account.
     if (value.destination !== undefined && !destination) return null;
@@ -110,7 +110,7 @@ export const decodePendingMove = (raw: string | null): PendingMove | null => {
       ...(destination ? { destination } : {}),
       published: BigInt(value.published),
       fromBlock: BigInt(value.fromBlock),
-      startedAt: value.startedAt,
+      startedAt: value.startedAt as number,
       landed: value.landed === true,
       shieldTx,
       ...(shieldTx && isDigits(value.shieldAmount) ? { shieldAmount: BigInt(value.shieldAmount) } : {}),

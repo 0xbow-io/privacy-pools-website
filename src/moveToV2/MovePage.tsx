@@ -120,7 +120,9 @@ export const MoveFlow = ({ inModal = false }: { inModal?: boolean }) => {
 
   /** The deposit on its way is being proved or sent. */
   const [moveState, setMoveState] = useState<MoveState>(null);
-  const moveBusy = moveState === 'busy';
+  /** The contract or the account is being made: the wallet may still ask, so it must not go away. */
+  const [preparing, setPreparing] = useState(false);
+  const moveBusy = moveState === 'busy' || preparing;
   const needsUser = moveState === 'user';
   const working = stage.name === 'moving' || moveBusy;
   useEffect(() => {
@@ -232,7 +234,12 @@ export const MoveFlow = ({ inModal = false }: { inModal?: boolean }) => {
       'Preparing',
       async () => {
         if (!address) throw new MoveRefusal('Connect a wallet first.');
-        await send(address);
+        setPreparing(true);
+        try {
+          await send(address);
+        } finally {
+          setPreparing(false);
+        }
         await makeReview(picked, agreed);
       },
       'Something went wrong. Check your wallet, then try again.',

@@ -73,7 +73,7 @@ const feeSlack = (amount: bigint): bigint => amount / 10_000n + 10n;
 /** Refuses a deposit that would leave more than the fee on screen, or less. */
 export const checkOneStepFee = (amount: bigint, used: bigint, quote: OneStepQuote): void => {
   const left = amount - used;
-  if (left < quote.fee || left > quote.fee + feeSlack(amount) || left > maxFee(amount) + feeSlack(amount)) {
+  if (left < quote.fee || left > quote.fee + feeSlack(amount) || left > maxFee(amount)) {
     throw new MoveRefusal('The prepared deposit does not match the fee. Nothing was sent. Try again.');
   }
 };

@@ -86,6 +86,12 @@ describe('the deposit left over', () => {
     expect(check(quote.fee + AMOUNT / 10_000n + 11n)).toThrow(MoveRefusal);
   });
 
+  it('never is above the cap, not even by what the price may move', () => {
+    const most = readOneStepQuote(quoted({ feeAmount: String(AMOUNT / 10n) }), AMOUNT, V1_MIGRATOR);
+    expect(() => checkOneStepFee(AMOUNT, AMOUNT - most.fee, most)).not.toThrow();
+    expect(() => checkOneStepFee(AMOUNT, AMOUNT - most.fee - 1n, most)).toThrow(MoveRefusal);
+  });
+
   it('is nobody else’s when the wallet sends it', () => {
     const own = ownQuote(AMOUNT, WALLET);
     expect(own).toEqual({ fee: 0n, received: AMOUNT - AMOUNT / 100_000n, feeRecipient: WALLET });
