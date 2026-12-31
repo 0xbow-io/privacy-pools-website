@@ -84,7 +84,11 @@ export const MoveQueue = ({
                   </Typography>
                   <Small>{depositName(item)}</Small>
                 </Box>
-                <Box flex='0 1 auto' textAlign='right' marginLeft='auto'>
+                <Box
+                  flex={{ xs: '1 1 100%', sm: '0 1 auto' }}
+                  paddingLeft={{ xs: '3.2rem', sm: 0 }}
+                  textAlign={{ xs: 'left', sm: 'right' }}
+                >
                   <Typography fontSize='1.4rem' color={state === 'waiting' ? 'text.secondary' : 'text.primary'}>
                     {state === 'waiting' && !running ? 'Not started' : ROW_TEXT[state]}
                   </Typography>
@@ -95,7 +99,7 @@ export const MoveQueue = ({
                     variant='outlined'
                     disabled={held}
                     onClick={() => onRetry(item)}
-                    sx={{ flexShrink: 0 }}
+                    sx={{ flexShrink: 0, marginLeft: { xs: '3.2rem', sm: 0 } }}
                     data-testid='move-retry'
                   >
                     Try again

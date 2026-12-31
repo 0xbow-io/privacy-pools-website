@@ -115,6 +115,8 @@ export const Footer = styled(Stack)(({ theme }) => ({
   backgroundColor: theme.palette.background.paper,
   '& > button, & > a': { minWidth: '12rem', height: '4.4rem' },
   '& > button.MuiButton-contained, & > a.MuiButton-contained': { minWidth: '16rem' },
+  // Side by side, or each as wide as the window.
+  '@media (max-width: 600px)': { '& > button, & > a': { flexGrow: 1 } },
 }));
 
 export const HeadRow = styled(Stack)(({ theme }) => ({

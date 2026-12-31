@@ -35,8 +35,10 @@ export const MoveButton = () => {
 };
 
 const BigButton = styled(Button)(({ theme }) => ({
-  minWidth: '200px',
+  minWidth: 'max-content',
   height: '64px',
+  padding: '0 2.4rem',
+  whiteSpace: 'nowrap',
   display: 'flex',
   flexDirection: 'column',
   gap: '0.2rem',

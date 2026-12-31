@@ -209,10 +209,13 @@ const Pending = ({ move, pending, listed, onEnd }: PendingProps) => {
     return (
       <>
         <Progress text={`Waiting for ${amount} to arrive${pending.recipient ? '' : ' on v2'}`} />
-        {listed || pending.recipient || pending.sender ? (
-          <Text>You can close this page. It will be here when you come back.</Text>
-        ) : (
-          <Text>This page does not save it. If you close it, look for the deposit on v2.</Text>
+        {/* The list says it for all of them. */}
+        {!listed && (
+          <Text>
+            {pending.recipient || pending.sender
+              ? 'You can close this page. It will be here when you come back.'
+              : 'This page does not save it. If you close it, look for the deposit on v2.'}
+          </Text>
         )}
         {pending.sender && <OwnWaiting pending={pending} onEnd={onEnd} />}
       </>
