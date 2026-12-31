@@ -152,7 +152,8 @@ export const PickRow = styled(Box)(({ theme }) => ({
 
 export const ReviewRow = styled(Box)(({ theme }) => ({
   display: 'grid',
-  gridTemplateColumns: 'minmax(0, 1.4fr) repeat(3, minmax(0, 1fr))',
+  // The last one also says "About" when gas comes out of it.
+  gridTemplateColumns: 'minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr)',
   alignItems: 'center',
   gap: '0.4rem 1.2rem',
   padding: '1rem 0',
