@@ -1,6 +1,6 @@
-// What the page remembers next to the move under way (pending.ts): withdrawals to shield later,
-// shields that wait for approval, and how far a round of several deposits got. The same rule holds:
-// nothing here names a v1 deposit, and there is no key, signature or note.
+// What the page remembers next to the move under way (pending.ts): withdrawals to shield later, and
+// shields that wait for approval. The same rule holds: nothing here names a v1 deposit, and there is
+// no key, signature or note. The list of deposits does name them, and is encrypted (queue.ts).
 import { moveAsset, type MoveAsset, type MoveSymbol } from './config';
 import { readSavedKind, type NamedDestination } from './destination';
 import { decodePendingMove, encodePendingMove, readPendingMove, writePendingMove, type PendingMove } from './pending';
@@ -162,19 +162,3 @@ export const decodeShielded = (raw: string | null): Shielded[] =>
 
 export const shieldedStore = makeStore<Shielded[]>('pp_move_to_v2_shielded', encodeShielded, decodeShielded, true);
 export const addShielded = (one: Shielded): void => shieldedStore.write([...shieldedStore.read(), one]);
-
-// ---- how far a round got ----
-
-/** Counts only. Which deposits were picked is not saved, so after a reload they are picked again. */
-export type Progress = { done: number; total: number };
-
-export const encodeProgress = (progress: Progress | null): string | null =>
-  progress === null ? null : JSON.stringify(progress);
-export const decodeProgress = (raw: string | null): Progress | null => {
-  const { done, total } = (parse(raw) ?? {}) as { done?: unknown; total?: unknown };
-  if (!Number.isInteger(done) || !Number.isInteger(total)) return null;
-  const progress = { done, total } as Progress;
-  return progress.done >= 0 && progress.total > 1 && progress.done < progress.total ? progress : null;
-};
-
-export const progressStore = makeStore<Progress | null>('pp_move_to_v2_round', encodeProgress, decodeProgress);

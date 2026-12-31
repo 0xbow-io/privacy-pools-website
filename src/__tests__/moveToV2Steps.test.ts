@@ -47,7 +47,7 @@ describe('the step a move is on', () => {
       'Sign in to v1',
       'Review',
       'Prove',
-      'Move sent',
+      'Sent',
       'Waiting for approval',
       'Done',
     ]);

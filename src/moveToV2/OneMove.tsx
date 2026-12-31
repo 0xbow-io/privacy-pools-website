@@ -27,11 +27,12 @@ import { isOneStep, receivedOf, type AnyReview } from './review';
 import { nextAction, type Outcome } from './round';
 import { shieldLater } from './saved';
 import { overtakenText } from './settle';
-import { currentStep, MOVE_STEPS, ONE_STEP_STEPS } from './steps';
+import { currentStep, MOVE_STEPS, ONE_STEP_STEPS, type Step } from './steps';
 import { useMoveToV2 } from './useMoveToV2';
 import { ethAtLeast } from './wallet';
 import type { Ready } from './list';
 import type { MoveSession } from './useMoveSession';
+import type { Problem } from './useRun';
 
 type Move = ReturnType<typeof useMoveToV2>;
 
@@ -41,29 +42,35 @@ type Props = {
   relayerUrl: string;
   session: MoveSession;
   shieldEach: boolean;
-  count?: { at: number; done: number; total: number };
+  /** It has a row in the list above it. */
+  listed: boolean;
   /** 'busy' while something is proved, sent or asked of the wallet, 'user' when only the user can go on. */
   onState: (state: MoveState) => void;
-  onEnd: (outcome: Outcome) => void;
+  onEnd: End;
 };
+
+/** How it ended, and for one that failed: why, and the review with the fee it would have now. */
+export type Ending = { problem?: Problem; review?: AnyReview | null; amount?: bigint };
+type End = (outcome: Outcome, ending?: Ending) => void;
 
 export type MoveState = 'busy' | 'user' | null;
 
-export const OneMove = ({ ready, review, relayerUrl, session, shieldEach, count, onState, onEnd }: Props) => {
+export const OneMove = ({ ready, review, relayerUrl, session, shieldEach, listed, onState, onEnd }: Props) => {
   const move = useMoveToV2({ ready, review, relayerUrl, session });
   const { busy, problem, pending, needsRegistration, shield, done } = move;
   const tried = useRef({ withdraw: false, open: false, shield: false });
   const ended = useRef(false);
-  const end = (outcome: Outcome) => {
+  const end: End = (outcome, ending) => {
     if (ended.current) return;
     ended.current = true;
-    onEnd(outcome);
+    onEnd(outcome, ending);
   };
 
   const next = nextAction({
     busy: busy !== null,
     problem: problem !== null,
     confirmed: review !== null,
+    listed,
     shieldEach,
     pending,
     needsRegistration,
@@ -92,9 +99,19 @@ export const OneMove = ({ ready, review, relayerUrl, session, shieldEach, count,
       shieldLater();
       end('later');
     } else if (next === 'direct') {
+      const amount = pending?.received;
       move.finishDirect();
-      end('done');
-    } else if (next === 'finish') end('done');
+      end('done', { amount });
+    } else if (next === 'finish') end('done', { amount: done?.amount });
+    else if (next === 'fail') {
+      const text = pending ? expiredText(pending) : problem?.text;
+      if (pending) writePendingMove(null);
+      end('failed', {
+        problem: { text: text ?? 'It did not go through.', openV2: !pending && !!problem?.openV2 },
+        // After it was sent there is none, and the one that was agreed still holds.
+        review: pending ? undefined : move.review,
+      });
+    }
     // Only what comes next decides. The functions are the ones of this render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [next]);
@@ -113,19 +130,28 @@ export const OneMove = ({ ready, review, relayerUrl, session, shieldEach, count,
   return (
     <>
       <Frame data-testid={loud ? 'move-not-shielded' : 'move-one'}>
-        <Body move={move} onEnd={end} />
+        <Body move={move} listed={listed} onEnd={end} />
         {problem && <ProblemNotice problem={problem} href={pending ? undefined : V2_MOVE_URL} />}
       </Frame>
-      <Steps now={now} steps={direct ? ONE_STEP_STEPS : MOVE_STEPS} count={count} />
+      <Steps now={now} steps={listed ? moving(direct) : direct ? ONE_STEP_STEPS : MOVE_STEPS} />
     </>
   );
 };
 
-const Body = ({ move, onEnd }: { move: Move; onEnd: (outcome: Outcome) => void }) => {
+/** The sign-in and the review are the modal's own steps by then. */
+const moving = (direct: boolean): Step[] =>
+  (direct ? ONE_STEP_STEPS : MOVE_STEPS).filter(({ id }) => id !== 'sign-in' && id !== 'review');
+
+const expiredText = (pending: PendingMove): string =>
+  pending.overtakenBy === undefined
+    ? `Your ${amountText(pending.received, assetOf(pending))} ${pending.recipient ? 'withdrawal' : 'move'} did not go through. It is still in v1.`
+    : overtakenText(pending.overtakenBy, assetOf(pending));
+
+const Body = ({ move, listed, onEnd }: { move: Move; listed: boolean; onEnd: End }) => {
   const { pending, busy, review, done, ready, problem } = move;
   if (done) return <Progress text='Shielded on v2' />;
   if (busy && !pending?.landed) return <Progress text={busy} />;
-  if (pending) return <Pending move={move} pending={pending} onEnd={onEnd} />;
+  if (pending) return <Pending move={move} pending={pending} listed={listed} onEnd={onEnd} />;
   if (ready && review) {
     return (
       <>
@@ -145,7 +171,7 @@ const Body = ({ move, onEnd }: { move: Move; onEnd: (outcome: Outcome) => void }
         <Button fullWidth variant='contained' onClick={move.withdraw} data-testid='move-withdraw'>
           {problem ? 'Try again' : isOneStep(review) ? 'Shield' : 'Withdraw'}
         </Button>
-        <Button fullWidth onClick={() => onEnd('skipped')} data-testid='move-skip'>
+        <Button fullWidth onClick={() => onEnd('failed')} data-testid='move-skip'>
           Skip this deposit
         </Button>
       </>
@@ -154,29 +180,25 @@ const Body = ({ move, onEnd }: { move: Move; onEnd: (outcome: Outcome) => void }
   return (
     <>
       <Text>{ready ? 'This deposit was not moved by this try.' : 'Nothing is under way here any more.'}</Text>
-      <Button fullWidth variant='contained' onClick={() => onEnd('skipped')} data-testid='move-skip'>
+      <Button fullWidth variant='contained' onClick={() => onEnd('failed')} data-testid='move-skip'>
         Continue
       </Button>
     </>
   );
 };
 
-type PendingProps = { move: Move; pending: PendingMove; onEnd: (outcome: Outcome) => void };
+type PendingProps = { move: Move; pending: PendingMove; listed: boolean; onEnd: End };
 
-const Pending = ({ move, pending, onEnd }: PendingProps) => {
+const Pending = ({ move, pending, listed, onEnd }: PendingProps) => {
   const amount = amountText(pending.received, assetOf(pending));
   if (!pending.landed && pending.expired) {
     const close = () => {
       writePendingMove(null);
-      onEnd('skipped');
+      onEnd('failed');
     };
     return (
       <>
-        <Notice severity='warning'>
-          {pending.overtakenBy === undefined
-            ? `Your ${amount} ${pending.recipient ? 'withdrawal' : 'move'} did not go through. It is still in v1.`
-            : overtakenText(pending.overtakenBy, assetOf(pending))}
-        </Notice>
+        <Notice severity='warning'>{expiredText(pending)}</Notice>
         <Button fullWidth variant='contained' onClick={close}>
           OK
         </Button>
@@ -187,7 +209,7 @@ const Pending = ({ move, pending, onEnd }: PendingProps) => {
     return (
       <>
         <Progress text={`Waiting for ${amount} to arrive${pending.recipient ? '' : ' on v2'}`} />
-        {pending.recipient || pending.sender ? (
+        {listed || pending.recipient || pending.sender ? (
           <Text>You can close this page. It will be here when you come back.</Text>
         ) : (
           <Text>This page does not save it. If you close it, look for the deposit on v2.</Text>
@@ -218,9 +240,8 @@ const Pending = ({ move, pending, onEnd }: PendingProps) => {
       </>
     );
   }
-  // It left v1 and is not shielded, so it counts like one put aside.
   const giveBack = async () => {
-    if (await move.giveBack()) onEnd('later');
+    if (await move.giveBack()) onEnd('returned');
   };
   const later = () => {
     shieldLater();
@@ -265,12 +286,12 @@ const useIsLate = (startedAt: number): boolean => {
 };
 
 /** The user's own wallet sends this one, and only the wallet knows what became of it. */
-const OwnWaiting = ({ pending, onEnd }: { pending: PendingMove; onEnd: (outcome: Outcome) => void }) => {
+const OwnWaiting = ({ pending, onEnd }: { pending: PendingMove; onEnd: End }) => {
   const late = useIsLate(pending.startedAt);
   if (pending.moveTx && !late) return null;
   const startOver = () => {
     writePendingMove(null);
-    onEnd('skipped');
+    onEnd('failed', { problem: { text: 'Not followed any more. Check your wallet first.', openV2: false } });
   };
   return (
     <>

@@ -14,21 +14,19 @@ import {
   Typography,
   type TextFieldProps,
 } from '@mui/material';
-import { formatUnits, isAddressEqual, type Address } from 'viem';
+import { isAddressEqual, type Address } from 'viem';
 import { useAccountContext } from '~/hooks';
 import { useClipboard } from '~/utils/clipboard';
-import { Notice } from './MoveParts';
-import { amountText, readAmount } from './amount';
+import { Choice } from './FlowParts';
+import { shortAddress } from './amount';
 import { accountKeyOf, v1KeyAccount } from './v1Key';
-import type { RareAmount } from './commonAmount';
 import type { Destination } from './destination';
-import type { Ready } from './list';
 import type { Shielded } from './saved';
 
-const KINDS: { kind: Destination['kind']; label: string }[] = [
-  { kind: 'wallet', label: 'My wallet' },
-  { kind: 'address', label: 'Another account' },
-  { kind: 'v1-key', label: 'My v1 key' },
+const KINDS: { kind: Destination['kind']; name: string; text: string }[] = [
+  { kind: 'wallet', name: 'My wallet', text: 'Open v2 with the same wallet to see it.' },
+  { kind: 'v1-key', name: 'My v1 key', text: 'Sign in to v2 with your v1 account key. This page gives you the key.' },
+  { kind: 'address', name: 'Another account', text: 'An address you type. Only it can spend the funds.' },
 ];
 
 /** How many transactions the wallet is asked for depends on whose account it is. */
@@ -36,66 +34,6 @@ export const registerNote = ({ kind }: Destination): string =>
   kind === 'v1-key'
     ? 'This v2 account is not set up yet. Your wallet will ask for one small transaction, once, and will be public as the one that set it up.'
     : 'Your v2 account is not set up yet. Your wallet will ask for two small transactions, once.';
-
-export const RARE_AMOUNT = 'Few v1 deposits have this amount, so it is easier to trace back to yours.';
-
-/** Null when the amount is common, or nothing is known about it. */
-export type RareOf = (ready: Ready, amount: bigint) => RareAmount | null;
-
-type AmountFieldProps = { ready: Ready; value: string; rareOf: RareOf; onChange: (value: string) => void };
-
-/** Any part of a deposit can move. The rest stays in v1. */
-export const AmountField = ({ ready, value, rareOf, onChange }: AmountFieldProps) => {
-  const { asset } = ready;
-  const { balance } = ready.deposit;
-  const { amount, problem } = readAmount(value, balance, asset);
-  const rest = amount !== undefined && amount < balance ? balance - amount : 0n;
-  const rare = amount === undefined ? null : rareOf(ready, amount);
-  const instead = rare?.instead ?? null;
-  let help = `Of ${amountText(balance, asset)}`;
-  if (rest > 0n) help = `${amountText(rest, asset)} stays in v1. You can move it later.`;
-  return (
-    <>
-      <TextField
-        fullWidth
-        label={`Amount in ${asset.symbol}`}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        error={problem !== undefined}
-        helperText={problem ?? help}
-        slotProps={{
-          htmlInput: { 'data-testid': 'move-amount-input', inputMode: 'decimal', autoComplete: 'off' },
-          input: {
-            endAdornment: (
-              <Button
-                size='small'
-                onClick={() => onChange(formatUnits(balance, asset.decimals))}
-                data-testid='move-max'
-              >
-                Max
-              </Button>
-            ),
-          },
-        }}
-      />
-      {rare && (
-        <Notice severity='warning' data-testid='move-rare'>
-          {RARE_AMOUNT}
-        </Notice>
-      )}
-      {instead !== null && (
-        <Button
-          fullWidth
-          variant='outlined'
-          onClick={() => onChange(formatUnits(instead, asset.decimals))}
-          data-testid='move-common'
-        >
-          Move {formatUnits(instead, asset.decimals)} {asset.symbol} instead
-        </Button>
-      )}
-    </>
-  );
-};
 
 export const AddressField = ({ testId, ...props }: TextFieldProps & { testId: string }) => (
   <TextField
@@ -107,6 +45,8 @@ export const AddressField = ({ testId, ...props }: TextFieldProps & { testId: st
 );
 
 type DestinationFieldProps = {
+  /** The connected wallet. */
+  address: Address | undefined;
   kind: Destination['kind'];
   setKind: (kind: Destination['kind']) => void;
   typedAccount: string;
@@ -115,6 +55,7 @@ type DestinationFieldProps = {
 };
 
 export const DestinationField = ({
+  address,
   kind,
   setKind,
   typedAccount,
@@ -124,13 +65,17 @@ export const DestinationField = ({
   const wrong = typedAccount.trim() !== '' && !destination;
   return (
     <Stack width='100%' gap='0.8rem'>
-      <Small>Shield to</Small>
       <RadioGroup value={kind} onChange={(event) => setKind(event.target.value as Destination['kind'])}>
         {KINDS.map((option) => (
           <FormControlLabel
             key={option.kind}
             value={option.kind}
-            label={option.label}
+            label={
+              <Choice
+                name={option.name}
+                text={option.kind === 'wallet' && address ? `${shortAddress(address)}. ${option.text}` : option.text}
+              />
+            }
             control={<Radio size='small' />}
             data-testid={`move-dest-${option.kind}`}
           />
@@ -143,32 +88,23 @@ export const DestinationField = ({
           value={typedAccount}
           onChange={(event) => setTypedAccount(event.target.value)}
           error={wrong}
-          helperText={
-            wrong ? 'This is not a valid address.' : 'This address will own the funds. Only it can spend them.'
-          }
+          helperText={wrong ? 'This is not a valid address.' : 'This address will own the funds.'}
         />
-      )}
-      {kind === 'v1-key' && (
-        <Small>
-          A v2 account made from your v1 phrase. You sign in to v2 with an account key, not with your wallet. This page
-          gives you the key.
-        </Small>
       )}
     </Stack>
   );
 };
 
 /** The whole address: it is the only thing that says who gets the funds. */
-export const DestinationRow = ({ destination }: { destination: Destination }) => (
+export const DestinationRow = ({ destination, wallet }: { destination: Destination; wallet?: Address }) => (
   <Stack direction='row' justifyContent='space-between' gap='1.6rem' data-testid='move-destination'>
     <Typography fontSize='1.4rem' color='text.secondary' whiteSpace='nowrap'>
-      Shield to
+      Goes to
     </Typography>
     <Box textAlign='right'>
       <Typography fontSize='1.4rem'>
-        {destination.kind === 'wallet' && 'Your v2 account'}
-        {destination.kind === 'address' && 'Another account'}
-        {destination.kind === 'v1-key' && 'Your v1 key'}
+        {KINDS.find(({ kind }) => kind === destination.kind)!.name}
+        {destination.kind === 'wallet' && wallet && `, ${shortAddress(wallet)}`}
       </Typography>
       {destination.kind !== 'wallet' && (
         <Typography fontSize='1.2rem' sx={{ overflowWrap: 'anywhere' }}>

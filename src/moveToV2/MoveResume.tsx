@@ -12,10 +12,12 @@ import { MOVE_CHAIN_ID } from './config';
 import { blocksIn, findPublished, relayedBlocks } from './landing';
 import { useLive } from './live';
 import { assetOf, isOver, readPendingMove, writePendingMove, type PendingMove } from './pending';
+import { isUnfinished } from './queue';
 import { settleLanding, spendOf } from './settle';
 import { useAmounts } from './useAmounts';
 import { useMinimums } from './useMinimums';
 import { usePendingMove } from './usePendingMove';
+import { useSavedList } from './useQueue';
 import { useLater } from './useSaved';
 import { failedMoveBlock } from './wallet';
 
@@ -102,6 +104,7 @@ const useWatchPendingMove = () => {
 export const MoveResume = () => {
   const pending = useWatchPendingMove();
   const [later] = useLater();
+  const { queue, locked } = useSavedList();
   const pathname = usePathname();
   const { modalOpen, setModalOpen } = useModal();
   const live = useLive();
@@ -110,21 +113,28 @@ export const MoveResume = () => {
   useAmounts();
   const working = !pending && !!live?.working;
   const move = pending ?? (working ? null : later);
+  const unfinished = locked || isUnfinished(queue);
+  let text = 'Your migration to v2 is not finished';
+  if (move) text = textOf(move);
+  else if (working) text = live?.needsUser ? 'Your migration needs you' : 'Migrating to v2';
+  else if (queue) {
+    text = `${queue.items.filter(({ state }) => state === 'done').length} of ${queue.items.length} deposits are on v2`;
+  }
+  const goOn = move ? move.landed && move.recipient !== null && !move.shieldTx : !working;
   // The move page shows all of this itself.
-  if ((!move && !working) || modalOpen !== ModalType.NONE || pathname === ROUTER.moveToV2.base) return null;
+  if ((!move && !working && !unfinished) || modalOpen !== ModalType.NONE || pathname === ROUTER.moveToV2.base)
+    return null;
 
   return (
     <Bar role='status' data-testid='move-resume'>
-      <Typography variant='body2'>
-        {move ? textOf(move) : live?.needsUser ? 'Your move needs you' : 'Moving to v2'}
-      </Typography>
+      <Typography variant='body2'>{text}</Typography>
       <Button
         size='small'
         variant='contained'
         onClick={() => setModalOpen(ModalType.MOVE_TO_V2)}
         data-testid='move-resume-button'
       >
-        {move?.landed && move.recipient !== null && !move.shieldTx ? 'Continue' : 'View'}
+        {goOn ? 'Continue' : 'View'}
       </Button>
     </Bar>
   );
@@ -136,7 +146,7 @@ const textOf = (move: PendingMove): string => {
   if (move.shieldTx) return `Shielding ${amount} on v2`;
   if (move.landed) return `${amount} ${direct ? 'is shielded on v2' : 'left v1 and is not shielded yet'}`;
   if (move.expired) return `Your ${amount} ${direct ? 'move' : 'withdrawal'} did not go through`;
-  return `Moving ${amount} to v2`;
+  return `Migrating ${amount} to v2`;
 };
 
 const Bar = styled(Box)(({ theme }) => ({

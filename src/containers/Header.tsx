@@ -33,7 +33,7 @@ export const Header = () => {
           {/* On phones the menu has it instead. */}
           {V2_MOVE_ENABLED && (
             <MoveLink href={ROUTER.moveToV2.base} data-testid='move-header-link'>
-              Move to v2
+              Migrate to v2
             </MoveLink>
           )}
           <ChainSelect />
