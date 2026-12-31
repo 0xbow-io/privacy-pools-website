@@ -18,9 +18,16 @@ export const sameDestination = (a: Destination, b: Destination): boolean => {
 export const isUsableAddress = (value: string): value is Address =>
   isAddress(value) && !isAddressEqual(value, zeroAddress);
 
+const readKind = (kind: unknown): NamedDestination['kind'] | undefined =>
+  kind === 'address' || kind === 'v1-key' ? kind : undefined;
+
 /** From a saved record. Undefined when it is not one of ours, never 'wallet' in its place. */
 export const readNamedDestination = (value: unknown): NamedDestination | undefined => {
   const { kind, address } = (value ?? {}) as { kind?: unknown; address?: unknown };
-  if (kind !== 'address' && kind !== 'v1-key') return undefined;
-  return typeof address === 'string' && isUsableAddress(address) ? { kind, address } : undefined;
+  const known = readKind(kind);
+  return known && typeof address === 'string' && isUsableAddress(address) ? { kind: known, address } : undefined;
 };
+
+/** Which kind it was, from a record that no longer says which account. Older ones still name it. */
+export const readSavedKind = (value: unknown): NamedDestination['kind'] | undefined =>
+  readKind(value) ?? readKind((value as { kind?: unknown } | null | undefined)?.kind);

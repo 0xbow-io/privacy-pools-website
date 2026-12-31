@@ -2,8 +2,8 @@
 //
 // One record, of the move under way (saved.ts has those put aside). Everything in it is in the public
 // withdrawal, or in a transaction the wallet itself sent, except the address of the v2 account when
-// the user picked another one. A one-transaction move that a relayer sends is kept in memory only:
-// nothing public ties it to this browser, so nothing here does. The record never holds the recovery
+// the user picked another one. A one-transaction move that a relayer sends is not in it: nothing public
+// ties it to this browser, so nothing here does. Only the encrypted list (queue.ts) knows of it. The record never holds the recovery
 // phrase, any key, which v1 deposit was moved, or the v2 deposit's note. It goes when the shield is
 // done or the user dismisses it.
 import { MOVE_CHAIN_ID, moveAsset, type MoveAsset, type MoveSymbol } from './config';
@@ -86,7 +86,8 @@ const hashOf = (value: unknown): Hex | undefined =>
   typeof value === 'string' && /^0x[0-9a-fA-F]{64}$/.test(value) ? (value as Hex) : undefined;
 const isDigits = (value: unknown): value is string => typeof value === 'string' && /^\d+$/.test(value);
 
-export const decodePendingMove = (raw: string | null): PendingMove | null => {
+/** `relayed` also takes a one-transaction move without a sender: only the encrypted list (queue.ts) has those. */
+export const decodePendingMove = (raw: string | null, relayed = false): PendingMove | null => {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Record<string, unknown>;
@@ -94,19 +95,20 @@ export const decodePendingMove = (raw: string | null): PendingMove | null => {
     const asset = moveAsset(value.chainId ?? MOVE_CHAIN_ID, value.symbol);
     if (!asset) return null;
     const own = value.recipient === null && isAddressText(value.sender);
-    if (!own && !isAddressText(value.recipient)) return null;
+    const direct = own || (relayed && value.recipient === null);
+    if (!direct && !isAddressText(value.recipient)) return null;
     if (!isDigits(value.received) || !isDigits(value.published) || !isDigits(value.fromBlock)) return null;
     if (!Number.isFinite(value.startedAt)) return null;
     const destination = readNamedDestination(value.destination);
     // One we cannot read must not turn into the wallet's own account.
     if (value.destination !== undefined && !destination) return null;
-    const shieldTx = own ? undefined : hashOf(value.shieldTx);
+    const shieldTx = direct ? undefined : hashOf(value.shieldTx);
     return {
       chainId: asset.chainId,
       symbol: asset.symbol,
       received: BigInt(value.received),
       recipient: value.recipient as Address | null,
-      ...(!own && value.oneTime === true ? { oneTime: true } : {}),
+      ...(!direct && value.oneTime === true ? { oneTime: true } : {}),
       ...(destination ? { destination } : {}),
       published: BigInt(value.published),
       fromBlock: BigInt(value.fromBlock),

@@ -25,7 +25,7 @@ export const MoveModal = () => {
   return (
     <BaseModal
       type={ModalType.MOVE_TO_V2}
-      size='medium'
+      size='large'
       dataTest='move-modal'
       keepMounted={!!live?.working}
       onClose={() => (live?.busy ? setAsking(true) : closeModal())}

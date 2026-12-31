@@ -23,6 +23,8 @@ export const missingKeys = (
 /** Somebody else's account has to be complete: nobody here could finish it. */
 export const requireReceiver = (registered: AccountKeys): void => {
   if (registered.nullifying === 0n || registered.viewing === 0n) {
-    throw new MoveRefusal('This address has no v2 account on this network yet. Set it up in v2 first.');
+    throw new MoveRefusal(
+      'This address has no v2 account on this network yet. Set it up in v2 first. A new one can take a minute to show.',
+    );
   }
 };

@@ -37,6 +37,7 @@ import { DEPOSIT_GAS, gasReserve, isExpiredQuote, planShield, type ShieldPlan, t
 import { earlierBlocks, findPublished, roundedStart, type Landed } from './landing';
 import { findOneTimeAccount, returnFromOneTime, sendFromOneTime } from './oneTime';
 import { assetOf, destinationOf, readPendingMove, writePendingMove, type PendingMove } from './pending';
+import { noteMove } from './queue';
 import { MoveRefusal } from './refusal';
 import { registerAccount } from './register';
 import { isOneStep, quoteFrom, quoteParams, readOneTimeReserve, type AnyReview } from './review';
@@ -350,6 +351,7 @@ export const useMoveToV2 = ({
           rememberTry(record, spend);
           // Written first: a page closed from here on still knows what to look for.
           writePendingMove(record);
+          await noteMove(record, commitment);
           const outcome = await relayerClient
             .relay(relayerUrl, {
               withdrawal: withdrawal as WithdrawalRelayerPayload,

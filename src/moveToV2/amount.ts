@@ -25,7 +25,7 @@ export const readAmount = (
     return { problem: `${symbol} has ${decimals} decimals at most.` };
   const amount = parseUnits(text as `${number}`, decimals);
   if (amount === 0n) return { problem: 'Enter an amount above zero.' };
-  if (amount > balance) return { problem: `This deposit holds ${amountText(balance, { symbol, decimals })}.` };
+  if (amount > balance) return { problem: 'More than this deposit holds.' };
   return { amount };
 };
 
@@ -34,3 +34,20 @@ export const leavesTooLittle = (balance: bigint, amount: bigint, minimum: bigint
   balance > amount && balance - amount < minimum;
 
 export const shortAddress = (address: string): string => `${address.slice(0, 6)}…${address.slice(-4)}`;
+
+/** The part of a deposit to move. Nothing typed is all of it. An unknown minimum is left to the review. */
+export const readPart = (
+  typed: string | undefined,
+  balance: bigint,
+  units: Units,
+  minimum: bigint | undefined,
+): ReturnType<typeof readAmount> => {
+  if (typed === undefined) return { amount: balance };
+  const read = readAmount(typed, balance, units);
+  if (read.amount === undefined || minimum === undefined) return read;
+  if (read.amount < minimum) return { problem: `The minimum is ${amountText(minimum, units)}.` };
+  if (leavesTooLittle(balance, read.amount, minimum)) {
+    return { problem: `That leaves ${amountText(balance - read.amount, units)}, too little to move later.` };
+  }
+  return read;
+};

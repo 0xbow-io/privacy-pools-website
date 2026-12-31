@@ -8,10 +8,9 @@ import {
   writePendingMove,
   type PendingMove,
 } from '~/moveToV2/pending';
-import { advance, nextAction, startProgress } from '~/moveToV2/round';
+import { nextAction } from '~/moveToV2/round';
 import {
   decodeLater,
-  decodeProgress,
   decodeShielded,
   dropLater,
   dropLaterAt,
@@ -92,6 +91,7 @@ describe('a round of several deposits', () => {
     busy: false,
     problem: false,
     confirmed: true,
+    listed: true,
     shieldEach: true,
     pending: null,
     needsRegistration: false,
@@ -129,7 +129,7 @@ describe('a round of several deposits', () => {
 
   it('waits for the user after a reload, a problem, or a second try', () => {
     expect(nextAction({ ...start, confirmed: false, pending: landed })).toBeNull();
-    expect(nextAction({ ...start, problem: true })).toBeNull();
+    expect(nextAction({ ...start, listed: false, problem: true })).toBeNull();
     expect(nextAction({ ...start, problem: true, pending: landed })).toBeNull();
     expect(nextAction({ ...start, busy: true })).toBeNull();
     expect(nextAction({ ...start, pending: landed, needsRegistration: true })).toBeNull();
@@ -141,20 +141,14 @@ describe('a round of several deposits', () => {
     expect(nextAction({ ...start, pending: { landed: true, shieldTx }, shieldReady: true })).toBeNull();
   });
 
-  it('counts, and goes on after a reload', () => {
-    expect(startProgress(null, 1)).toBeNull();
-    const first = startProgress(null, 3);
-    expect(first).toEqual({ done: 0, total: 3 });
-    const second = advance(first, 'done');
-    expect(second).toEqual({ done: 1, total: 3 });
-    expect(startProgress(second, 2)).toEqual({ done: 1, total: 3 });
-    expect(advance(second, 'skipped')).toEqual({ done: 1, total: 2 });
-    expect(advance(advance(second, 'later'), 'done')).toBeNull();
-    expect(advance(null, 'done')).toBeNull();
-    expect(decodeProgress('{"done":1,"total":3}')).toEqual({ done: 1, total: 3 });
-    for (const raw of [null, '', '{}', '{"done":3,"total":3}', '{"done":-1,"total":3}', '[1]']) {
-      expect(decodeProgress(raw)).toBeNull();
-    }
+  it('fails and lets the next one go only while the deposit is still in v1', () => {
+    expect(nextAction({ ...start, problem: true })).toBe('fail');
+    expect(nextAction({ ...start, pending: { landed: false, expired: true } })).toBe('fail');
+    // At an address: it stays on screen until the user does something.
+    expect(nextAction({ ...start, problem: true, pending: { landed: true, expired: true } })).toBeNull();
+    expect(nextAction({ ...start, problem: true, pending: { landed: false } })).toBeNull();
+    // Outside a list nothing else would say that it failed.
+    expect(nextAction({ ...start, listed: false, pending: { landed: false, expired: true } })).toBeNull();
   });
 });
 
@@ -282,7 +276,14 @@ describe('what is saved', () => {
       { chainId: 1, symbol: 'ETH', amount: 5n },
       { chainId: 56, symbol: 'USDT', amount: 6n, destination: { kind: 'v1-key', address: move.recipient! } },
     ];
-    expect(decodeShielded(encodeShielded(all))).toEqual(all);
+    // The kind of account, and not which one.
+    const raw = encodeShielded(all)!;
+    expect(raw).not.toContain(move.recipient!);
+    const kept = [all[0], { ...all[1], destination: { kind: 'v1-key' as const } }];
+    expect(decodeShielded(raw)).toEqual(kept);
+    const older = JSON.stringify(all.map((one) => ({ ...one, amount: one.amount.toString() })));
+    expect(older).toContain(move.recipient!);
+    expect(encodeShielded(decodeShielded(older))).toBe(raw);
     expect(decodeShielded('[{"chainId":1,"symbol":"ETH","amount":"5","destination":{"kind":"x"}}]')).toEqual([]);
   });
 });

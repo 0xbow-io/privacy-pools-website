@@ -112,6 +112,18 @@ describe('another try with another amount', () => {
     expect(settle.settleLanding(landed, null, jest.fn(), spend)).toBeNull();
   });
 
+  it('does not take the one on screen for an earlier one that went elsewhere', () => {
+    const [first, second] = [ALICE, BOB].map(
+      (address): PendingMove => ({ ...move(7n, 39n), recipient: null, destination: { kind: 'address', address } }),
+    );
+    settle.rememberTry(first, spend);
+    settle.rememberTry(second, spend);
+    expect(settle.settleLanding(landed, second, jest.fn(), spend)).toBeNull();
+    // Its own transaction leaves no doubt.
+    const sent: PendingMove = { ...second, moveTx: '0x01' };
+    expect(settle.settleLanding(landed, sent, jest.fn(), spend)).toEqual({ ...sent, landed: true });
+  });
+
   it('forgets a try that was not sent, and those of another deposit', () => {
     const [first, second] = [move(7n, 39n), move(8n, 59n)];
     settle.rememberTry(first, spend);
