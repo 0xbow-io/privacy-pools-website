@@ -124,6 +124,12 @@ const utf8 = (text: string) => new TextEncoder().encode(text);
 const KEY_BYTES = 32;
 const IV_BYTES = 12;
 
+/** Tells which saved list is this account's, and nothing else about it. */
+const listTag = (phrase: string): string =>
+  Array.from(hkdf(sha256, utf8(phrase), undefined, utf8('privacy-pools/v1-to-v2:list-tag'), 8), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+
 export const listKey = async (phrase: string): Promise<CryptoKey> =>
   crypto.subtle.importKey(
     'raw',
@@ -161,7 +167,7 @@ export const QUEUE_KEY = 'pp_move_to_v2_list';
 /** `locked`: a list is saved, and no v1 account is open to read it with. */
 type Snapshot = { queue: Queue | null; locked: boolean };
 
-/** One line for each v1 account with a list. The oldest goes when there are more. */
+/** One line for each v1 account with a list, with its tag first. The oldest goes when there are more. */
 const MOST_LISTS = 4;
 const readSaved = (): string[] => {
   try {
@@ -170,11 +176,12 @@ const readSaved = (): string[] => {
     return [];
   }
 };
-/** The line of the open account. The others are not this account's to change. */
+/** The tag of the open account. Its line is replaced whichever tab wrote it, the others are not its to change. */
 let own: string | null = null;
 const writeSaved = (text: string | null): void => {
-  const lines = [...readSaved().filter((line) => line !== own), ...(text === null ? [] : [text])].slice(-MOST_LISTS);
-  own = text;
+  if (own === null) return;
+  const others = readSaved().filter((line) => !line.startsWith(`${own}:`));
+  const lines = [...others, ...(text === null ? [] : [`${own}:${text}`])].slice(-MOST_LISTS);
   try {
     if (lines.length === 0) localStorage.removeItem(QUEUE_KEY);
     else localStorage.setItem(QUEUE_KEY, lines.join('\n'));
@@ -257,18 +264,14 @@ export const unlockList = async (phrase: string): Promise<void> => {
   // A browser without it keeps the list as long as the page. Every use below says so itself.
   key.catch(() => undefined);
   // Not the list of the account that was open before.
-  own = null;
+  const tag = listTag(phrase);
+  own = tag;
   show({ queue: null, locked: false });
-  let text: string | null = null;
-  let line: string | null = null;
-  for (const saved of readSaved()) {
-    text = await key.then((open) => unseal(saved, open)).catch(() => null);
-    line = saved;
-    if (text !== null) break;
-  }
+  const saved = readSaved().find((line) => line.startsWith(`${tag}:`));
+  if (!saved) return;
+  const text = await key.then((open) => unseal(saved.slice(tag.length + 1), open)).catch(() => null);
   // Closed again, or a new move was started.
   if (mine !== version || text === null) return;
-  own = line;
   const queue = decodeQueue(text);
   unknown.clear();
   for (const { id, state, published } of queue?.items ?? []) {

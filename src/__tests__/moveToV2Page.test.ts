@@ -666,7 +666,7 @@ describe('after a reload', () => {
     await settle();
     const saved = localStorage.getItem(QUEUE_KEY)!;
     expect(saved).not.toBeNull();
-    expect(atob(saved)).not.toContain('1-7-1');
+    expect(atob(saved.split(':')[1])).not.toContain('1-7-1');
     await reload();
 
     // Signed out it says only that there is one.
@@ -732,6 +732,22 @@ describe('after a reload', () => {
     await both();
     await settle();
     expect(readQueue()?.items.map(({ state }) => state)).toEqual(['done', 'waiting', 'waiting']);
+  });
+
+  it('keeps one list for each account, also when another tab wrote it', async () => {
+    seed = PHRASE;
+    await both();
+    await settle();
+    await start();
+    await press('move-stop');
+    await settle();
+    const before = localStorage.getItem(QUEUE_KEY)!;
+    // Another tab saves the same account's list again.
+    localStorage.setItem(QUEUE_KEY, `${before.split(':')[0]}:other`);
+    await land();
+    await settle();
+    expect(localStorage.getItem(QUEUE_KEY)!.split('\n')).toHaveLength(1);
+    expect(localStorage.getItem(QUEUE_KEY)).not.toContain('other');
   });
 
   it('sees that one it gave up on landed after all', async () => {
