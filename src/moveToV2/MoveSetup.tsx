@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { Button, FormControlLabel, Radio, RadioGroup } from '@mui/material';
 import { formatUnits, getAddress, isAddressEqual, type Address } from 'viem';
-import { AddressField, AmountField, DestinationField } from './MoveFields';
+import { AddressField, AmountField, DestinationField, type RareOf } from './MoveFields';
 import { Notice, Text, Title, Wallets } from './MoveParts';
 import { readAmount, shortAddress } from './amount';
 import { hasOneStep } from './config';
@@ -102,11 +102,12 @@ type Props = {
   setup: ReturnType<typeof useMoveSetup>;
   picked: Ready[];
   address: Address | undefined;
+  rareOf: RareOf;
   onReview: (setup: Setup) => void;
   onBack: () => void;
 };
 
-export const MoveSetup = ({ setup, picked, address, onReview, onBack }: Props) => {
+export const MoveSetup = ({ setup, picked, address, rareOf, onReview, onBack }: Props) => {
   const { typed, setTyped, oneTime, setOneTime, shieldEach, setShieldEach } = setup;
   const value = typed.trim();
   const valid = isUsableAddress(value);
@@ -121,7 +122,7 @@ export const MoveSetup = ({ setup, picked, address, onReview, onBack }: Props) =
     <>
       <Title>{picked.length > 1 ? `Move ${picked.length} deposits` : 'Move a deposit'}</Title>
       {picked.length === 1 && (
-        <AmountField ready={picked[0]} value={setup.typedAmount} onChange={setup.setTypedAmount} />
+        <AmountField ready={picked[0]} value={setup.typedAmount} rareOf={rareOf} onChange={setup.setTypedAmount} />
       )}
       <DestinationField {...setup} />
 

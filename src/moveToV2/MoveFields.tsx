@@ -17,10 +17,13 @@ import {
 import { formatUnits, isAddressEqual, type Address } from 'viem';
 import { useAccountContext } from '~/hooks';
 import { useClipboard } from '~/utils/clipboard';
+import { Notice } from './MoveParts';
 import { amountText, readAmount } from './amount';
 import { accountKeyOf, v1KeyAccount } from './v1Key';
+import type { RareAmount } from './commonAmount';
 import type { Destination } from './destination';
 import type { Ready } from './list';
+import type { Shielded } from './saved';
 
 const KINDS: { kind: Destination['kind']; label: string }[] = [
   { kind: 'wallet', label: 'My wallet' },
@@ -34,35 +37,63 @@ export const registerNote = ({ kind }: Destination): string =>
     ? 'This v2 account is not set up yet. Your wallet will ask for one small transaction, once, and will be public as the one that set it up.'
     : 'Your v2 account is not set up yet. Your wallet will ask for two small transactions, once.';
 
-type AmountFieldProps = { ready: Ready; value: string; onChange: (value: string) => void };
+export const RARE_AMOUNT = 'Few v1 deposits have this amount, so it is easier to trace back to yours.';
+
+/** Null when the amount is common, or nothing is known about it. */
+export type RareOf = (ready: Ready, amount: bigint) => RareAmount | null;
+
+type AmountFieldProps = { ready: Ready; value: string; rareOf: RareOf; onChange: (value: string) => void };
 
 /** Any part of a deposit can move. The rest stays in v1. */
-export const AmountField = ({ ready, value, onChange }: AmountFieldProps) => {
+export const AmountField = ({ ready, value, rareOf, onChange }: AmountFieldProps) => {
   const { asset } = ready;
   const { balance } = ready.deposit;
   const { amount, problem } = readAmount(value, balance, asset);
   const rest = amount !== undefined && amount < balance ? balance - amount : 0n;
+  const rare = amount === undefined ? null : rareOf(ready, amount);
+  const instead = rare?.instead ?? null;
   let help = `Of ${amountText(balance, asset)}`;
   if (rest > 0n) help = `${amountText(rest, asset)} stays in v1. You can move it later.`;
   return (
-    <TextField
-      fullWidth
-      label={`Amount in ${asset.symbol}`}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      error={problem !== undefined}
-      helperText={problem ?? help}
-      slotProps={{
-        htmlInput: { 'data-testid': 'move-amount-input', inputMode: 'decimal', autoComplete: 'off' },
-        input: {
-          endAdornment: (
-            <Button size='small' onClick={() => onChange(formatUnits(balance, asset.decimals))} data-testid='move-max'>
-              Max
-            </Button>
-          ),
-        },
-      }}
-    />
+    <>
+      <TextField
+        fullWidth
+        label={`Amount in ${asset.symbol}`}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        error={problem !== undefined}
+        helperText={problem ?? help}
+        slotProps={{
+          htmlInput: { 'data-testid': 'move-amount-input', inputMode: 'decimal', autoComplete: 'off' },
+          input: {
+            endAdornment: (
+              <Button
+                size='small'
+                onClick={() => onChange(formatUnits(balance, asset.decimals))}
+                data-testid='move-max'
+              >
+                Max
+              </Button>
+            ),
+          },
+        }}
+      />
+      {rare && (
+        <Notice severity='warning' data-testid='move-rare'>
+          {RARE_AMOUNT}
+        </Notice>
+      )}
+      {instead !== null && (
+        <Button
+          fullWidth
+          variant='outlined'
+          onClick={() => onChange(formatUnits(instead, asset.decimals))}
+          data-testid='move-common'
+        >
+          Move {formatUnits(instead, asset.decimals)} {asset.symbol} instead
+        </Button>
+      )}
+    </>
   );
 };
 
@@ -149,12 +180,12 @@ export const DestinationRow = ({ destination }: { destination: Destination }) =>
 );
 
 /** Said once the funds are there: how to get to them. */
-export const DoneNote = ({ destination }: { destination: Destination }) => {
-  if (destination.kind === 'wallet') return <Small>Open v2 with the same wallet to see it.</Small>;
+export const DoneNote = ({ destination }: { destination: Shielded['destination'] }) => {
+  if (!destination) return <Small>Open v2 with the same wallet to see it.</Small>;
   if (destination.kind === 'address') {
     return (
       <Small sx={{ overflowWrap: 'anywhere' }}>
-        It belongs to {destination.address}. Only its owner can see and spend it.
+        It belongs to {destination.address ?? 'the account you picked'}. Only its owner can see and spend it.
       </Small>
     );
   }

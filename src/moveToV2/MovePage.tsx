@@ -11,7 +11,7 @@ import { useAccountContext, useAuthContext, useChainContext, useModal } from '~/
 import { ModalType } from '~/types';
 import { V2_APP_URL } from '~/utils/v2Link';
 import { V2_MOVE_URL } from '~/utils/v2Move';
-import { DestinationRow, DoneNote, registerNote, V1KeyAccount } from './MoveFields';
+import { DestinationRow, DoneNote, RARE_AMOUNT, registerNote, V1KeyAccount, type RareOf } from './MoveFields';
 import {
   Card,
   LoudCard,
@@ -31,18 +31,19 @@ import { MoveSetup, OWN_NOTE, useMoveSetup, type Setup } from './MoveSetup';
 import { NotShielded, OneMove, type MoveState } from './OneMove';
 import { chainName, PickDeposits, Staying, useChecking } from './PickDeposits';
 import { amountText, leavesTooLittle } from './amount';
+import { rareAmount } from './commonAmount';
 import { MOVE_CHAIN_ID, MOVE_CHAINS, NATIVE_ASSET, V1_MIGRATOR } from './config';
-import { listDeposits, splitTooSmall, type Ready } from './list';
+import { listDeposits, minimumKey, splitTooSmall, type Ready } from './list';
 import { useLive, writeLive } from './live';
 import { loadMigratorDeployment } from './migrator';
 import { OneStepUnavailable, quoteOneStep } from './oneStep';
-import { destinationOf } from './pending';
 import { MoveRefusal } from './refusal';
 import { registerAccount } from './register';
 import { isBelowMinimum, isOneStep, receivedOf, reviewMove, reviewOneStep, type AnyReview } from './review';
 import { advance, startProgress, type Outcome } from './round';
 import { dropLater, progressStore, shieldedAsset, shieldedStore, shieldNow, type Shielded } from './saved';
 import { currentStep, MOVE_STEPS, ONE_STEP_STEPS } from './steps';
+import { useAmounts } from './useAmounts';
 import { useMinimums } from './useMinimums';
 import { useMoveSession } from './useMoveSession';
 import { usePendingMove } from './usePendingMove';
@@ -97,6 +98,9 @@ export const MoveFlow = ({ inModal = false }: { inModal?: boolean }) => {
   const account = useAccountContext();
   const { poolAccountsByChainScope: accounts, seed } = account;
   const minimums = useMinimums();
+  const amounts = useAmounts();
+  const rareOf: RareOf = ({ asset, deposit: { balance } }, amount) =>
+    rareAmount(amounts[minimumKey(asset)], { balance, amount, minimum: minimums[minimumKey(asset)] });
   const { ready, small, stays } = useMemo(() => {
     const { ready: approved, stays } = listDeposits(accounts, chainData);
     return { ...splitTooSmall(approved, minimums), stays };
@@ -386,6 +390,7 @@ export const MoveFlow = ({ inModal = false }: { inModal?: boolean }) => {
                 setup={setup}
                 picked={stage.picked}
                 address={address}
+                rareOf={rareOf}
                 onReview={(agreed) => review(stage.picked, agreed)}
                 onBack={() => {
                   setProblem(null);
@@ -453,6 +458,7 @@ export const MoveFlow = ({ inModal = false }: { inModal?: boolean }) => {
           {isLogged && !busy && stage.name === 'review' && (
             <Review
               reviewed={stage.reviewed}
+              rareOf={rareOf}
               shieldEach={setup.shieldEach}
               onGo={() => go(stage.reviewed)}
               onBack={() => setStage({ name: 'setup', picked: stage.picked })}
@@ -481,7 +487,7 @@ const Waiting = ({ shielded }: { shielded: Shielded[] }) => (
     {shielded.map((one, index) => (
       <Box key={index} width='100%'>
         <Row name='Shielded on v2' value={amountText(one.amount, shieldedAsset(one))} />
-        <DoneNote destination={destinationOf(one)} />
+        <DoneNote destination={one.destination} />
       </Box>
     ))}
     <Stack direction='row' width='100%' gap='0.8rem'>
@@ -505,9 +511,15 @@ const SignIn = () => {
   );
 };
 
-type ReviewProps = { reviewed: Reviewed[]; shieldEach: boolean; onGo: () => void; onBack: () => void };
+type ReviewProps = {
+  reviewed: Reviewed[];
+  rareOf: RareOf;
+  shieldEach: boolean;
+  onGo: () => void;
+  onBack: () => void;
+};
 
-const Review = ({ reviewed, shieldEach, onGo, onBack }: ReviewProps) => {
+const Review = ({ reviewed, rareOf, shieldEach, onGo, onBack }: ReviewProps) => {
   const agreed = reviewed.filter(isAgreed);
   const twoSteps = agreed.filter(({ review }) => !isOneStep(review)).length;
   const verb = twoSteps === agreed.length && !shieldEach ? 'Withdraw' : 'Move';
@@ -518,7 +530,7 @@ const Review = ({ reviewed, shieldEach, onGo, onBack }: ReviewProps) => {
         <Rows key={one.ready.id} data-testid='move-review-item'>
           <Row name={chainName(one.ready.pool)} value={amountText(one.ready.deposit.balance, one.ready.asset)} />
           {one.review ? (
-            <Figures ready={one.ready} review={one.review} />
+            <Figures ready={one.ready} review={one.review} rare={rareOf(one.ready, one.review.amount) !== null} />
           ) : (
             <Notice severity='warning'>{one.refused}</Notice>
           )}
@@ -543,7 +555,7 @@ const Review = ({ reviewed, shieldEach, onGo, onBack }: ReviewProps) => {
   );
 };
 
-const Figures = ({ ready: { asset, deposit }, review }: Agreed) => {
+const Figures = ({ ready: { asset, deposit }, review, rare }: Agreed & { rare: boolean }) => {
   const { amount, minimum, destination } = review;
   const { balance } = deposit;
   const received = receivedOf(review);
@@ -571,6 +583,11 @@ const Figures = ({ ready: { asset, deposit }, review }: Agreed) => {
       )}
       <DestinationRow destination={destination} />
       {isOneStep(review) && review.ownGasWei !== null && <Text data-testid='move-own-note'>{OWN_NOTE}</Text>}
+      {rare && (
+        <Notice severity='warning' data-testid='move-review-rare'>
+          {RARE_AMOUNT}
+        </Notice>
+      )}
       {leavesTooLittle(balance, amount, minimum) && (
         <Notice severity='warning'>
           What stays in v1 is below the {amountText(minimum, asset)} v2 minimum. You could not move it on its own later.

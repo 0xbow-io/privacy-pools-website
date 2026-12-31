@@ -13,6 +13,7 @@ import { blocksIn, findPublished, relayedBlocks } from './landing';
 import { useLive } from './live';
 import { assetOf, isOver, readPendingMove, writePendingMove, type PendingMove } from './pending';
 import { settleLanding, spendOf } from './settle';
+import { useAmounts } from './useAmounts';
 import { useMinimums } from './useMinimums';
 import { usePendingMove } from './usePendingMove';
 import { useLater } from './useSaved';
@@ -106,6 +107,7 @@ export const MoveResume = () => {
   const live = useLive();
   // Read here, on every page, so it is not the user who times it.
   useMinimums();
+  useAmounts();
   const working = !pending && !!live?.working;
   const move = pending ?? (working ? null : later);
   // The move page shows all of this itself.

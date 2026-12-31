@@ -282,7 +282,14 @@ describe('what is saved', () => {
       { chainId: 1, symbol: 'ETH', amount: 5n },
       { chainId: 56, symbol: 'USDT', amount: 6n, destination: { kind: 'v1-key', address: move.recipient! } },
     ];
-    expect(decodeShielded(encodeShielded(all))).toEqual(all);
+    // The kind of account, and not which one.
+    const raw = encodeShielded(all)!;
+    expect(raw).not.toContain(move.recipient!);
+    const kept = [all[0], { ...all[1], destination: { kind: 'v1-key' as const } }];
+    expect(decodeShielded(raw)).toEqual(kept);
+    const older = JSON.stringify(all.map((one) => ({ ...one, amount: one.amount.toString() })));
+    expect(older).toContain(move.recipient!);
+    expect(encodeShielded(decodeShielded(older))).toBe(raw);
     expect(decodeShielded('[{"chainId":1,"symbol":"ETH","amount":"5","destination":{"kind":"x"}}]')).toEqual([]);
   });
 });

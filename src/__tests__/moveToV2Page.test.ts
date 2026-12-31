@@ -21,6 +21,7 @@ let relayerCan = true;
 let givesBack = true;
 let signedIn = true;
 let minimums: Record<string, bigint> = {};
+let amounts: Record<string, string[]> = {};
 let busy: string | null = null;
 let processed = true;
 let loading = false;
@@ -85,6 +86,7 @@ jest.unstable_mockModule(`${src}/utils/index.ts`, () => ({
   zIndex: { MODAL: 1, HEADER: 1 },
 }));
 jest.unstable_mockModule(`${src}/moveToV2/useMinimums.ts`, () => ({ useMinimums: () => minimums }));
+jest.unstable_mockModule(`${src}/moveToV2/useAmounts.ts`, () => ({ useAmounts: () => amounts }));
 jest.unstable_mockModule(`${src}/moveToV2/useMoveSession.ts`, () => ({
   useMoveSession: () => ({
     clientFor: () => ({ getCode: async () => (deployed ? '0x60' : undefined) }),
@@ -246,6 +248,7 @@ beforeEach(() => {
   givesBack = true;
   signedIn = true;
   minimums = {};
+  amounts = {};
   busy = null;
   processed = true;
   loading = false;
@@ -486,6 +489,37 @@ describe('the move page', () => {
     accounts = { '56-7': [deposit(56, 5n)] };
     await render();
     expect(find('move-steps')?.textContent).toContain('Withdrawal sent');
+  });
+
+  it('says when few deposits have the amount, and offers one that many have', async () => {
+    const many = (value: bigint) => Array.from({ length: 5 }, () => value.toString());
+    accounts = { '1-7': [deposit(1, 3n)] };
+    amounts = { '1-ETH': [...many(ETH), ...many(2n * ETH), (3n * ETH).toString()] };
+    await render();
+    await press('move-picked');
+    expect(find('move-rare')).not.toBeNull();
+    expect(find('move-common')?.textContent).toBe('Move 2 ETH instead');
+    await press('move-continue');
+    expect(find('move-review-rare')).not.toBeNull();
+  });
+
+  it('says nothing about an amount that is common, or not known to be rare', async () => {
+    accounts = { '1-7': [deposit(1, 1n)] };
+    await render();
+    await press('move-picked');
+    expect(find('move-rare')).toBeNull();
+    await press('move-continue');
+    expect(find('move-review-rare')).toBeNull();
+  });
+
+  it('takes the common amount when asked to', async () => {
+    accounts = { '1-7': [deposit(1, 3n)] };
+    amounts = { '1-ETH': Array.from({ length: 5 }, () => (2n * ETH).toString()) };
+    await render();
+    await press('move-picked');
+    await press('move-common');
+    expect(find('move-rare')).toBeNull();
+    expect((find('move-amount-input') as HTMLInputElement).value).toBe('2');
   });
 
   it('shows a deposit below the minimum as too small, before a pick', async () => {
