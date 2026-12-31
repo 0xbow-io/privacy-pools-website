@@ -11,14 +11,15 @@ export const ActionMenu = ({ withMove = false }: { withMove?: boolean }) => {
       gap={2}
       flexWrap='wrap'
       justifyContent='center'
+      alignItems='center'
       padding='0 1.6rem'
-      // Side by side where they fit. On a phone the third takes a row of its own.
+      // Side by side where they fit.
       sx={{ '& > *': { flex: '1 1 140px' } }}
       data-testid='action-menu'
     >
       <DepositAssetSelect />
-      <WithdrawAssetSelect />
       {withMove && <MoveButton />}
+      <WithdrawAssetSelect />
     </Stack>
   );
 };

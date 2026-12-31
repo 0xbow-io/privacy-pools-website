@@ -21,6 +21,7 @@ import {
   type WalletTx,
 } from './deposit';
 import { v2AddressHash } from './derivation';
+import { localReads } from './reads';
 import { MoveRefusal } from './refusal';
 import { missingKeys, requireReceiver, type AccountKeys } from './registration';
 import type { V1Key } from './v1Key';
@@ -105,7 +106,7 @@ export const openV2Account = async ({
     groth16Prover: new sdk.Groth16Prover(),
   });
   // The SDK brings its own viem. It only calls this client's read methods.
-  const rpcInteractor = new sdk.ViemRPCInteractor({ publicClient: client as never });
+  const rpcInteractor = new sdk.ViemRPCInteractor({ publicClient: localReads(client, chainId, owner) as never });
   const keystore = sdk.createEvmKeystoreInteractor({ rpcInteractor, contractAddress: V2_CONTRACTS.keystore });
   const session = sdk.createEvmPoolSession({
     ownerAddress: owner,

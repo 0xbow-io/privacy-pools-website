@@ -16,7 +16,7 @@ export type Minimums = Record<string, bigint>;
 export const minimumKey = ({ chainId, symbol }: MoveAsset): string => `${chainId}-${symbol}`;
 
 export const STAY_TEXT: Record<StayReason, { title: string; text: string }> = {
-  review: { title: 'Under review', text: 'You can move it here once it is approved.' },
+  review: { title: 'Under review', text: 'You can migrate it here once it is approved.' },
   declined: { title: 'Declined', text: 'It cannot move while it is declined. Open its pool to see your options.' },
   'no-pool': { title: 'No pool on v2', text: 'v2 has no pool for this. You can still withdraw it in v1.' },
   unknown: { title: 'Status not available', text: 'Its approval could not be read. Refresh to try again.' },

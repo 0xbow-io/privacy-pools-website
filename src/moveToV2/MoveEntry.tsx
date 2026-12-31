@@ -24,9 +24,10 @@ export const MoveEntry = ({ chainId, asset }: { chainId: number; asset: string }
   );
 
   if (!V2_MOVE_ENABLED) return null;
-  let text = 'Move your deposits to v2 without leaving this site.';
-  if (!isMovablePool(chainId, asset)) text = 'v2 has no pool for this one. Your other deposits can move.';
-  else if (isLogged && ready.length > 0) text = `${ready.length} ${ready.length === 1 ? 'deposit' : 'deposits'} ready.`;
+  let text = 'Migrate your deposits to v2 without leaving this site.';
+  if (!isMovablePool(chainId, asset)) text = 'v2 has no pool for this one. Your other deposits can migrate.';
+  else if (isLogged && ready.length > 0)
+    text = `${ready.length} ${ready.length === 1 ? 'deposit' : 'deposits'} can migrate to v2.`;
 
   return (
     <Bar data-testid='move-entry'>
@@ -38,7 +39,7 @@ export const MoveEntry = ({ chainId, asset }: { chainId: number; asset: string }
         href={ROUTER.moveToV2.base}
         data-testid='move-entry-button'
       >
-        Move to v2
+        Migrate
       </Button>
     </Bar>
   );

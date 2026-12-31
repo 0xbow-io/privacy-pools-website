@@ -16,10 +16,12 @@ export const registerAccount = async (
   const { chainId } = opened;
   await switchTo(config, wallet, chainId);
   // Read again before each one: another tab, or the v2 app, may have done it since.
+  let both = false;
   for (let step = 0; step < 2; step += 1) {
     const [next, ...rest] = await opened.missing();
     if (!next) break;
-    onStep(rest.length > 0 ? 'Confirm in your wallet (1 of 2)' : 'Confirm in your wallet');
+    if (rest.length > 0) both = true;
+    onStep(both ? `Confirm in your wallet (${step + 1} of 2)` : 'Confirm in your wallet');
     const hash = await sendFromWallet(config, { client, chainId }, wallet, next, opened.registrationGas);
     onStep('Creating the v2 account');
     const receipt = await waitForOwnTx(client, hash, next.to);

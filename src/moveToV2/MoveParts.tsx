@@ -72,8 +72,16 @@ export const Steps = ({
   );
 };
 
-export const Notice = ({ severity, children }: { severity: 'error' | 'warning' | 'info'; children: ReactNode }) => (
-  <Alert severity={severity} sx={{ width: '100%', fontSize: '1.3rem' }} data-testid={`move-${severity}`}>
+export const Notice = ({
+  severity,
+  children,
+  ...rest
+}: {
+  severity: 'error' | 'warning' | 'info';
+  children: ReactNode;
+  'data-testid'?: string;
+}) => (
+  <Alert severity={severity} sx={{ width: '100%', fontSize: '1.3rem' }} data-testid={`move-${severity}`} {...rest}>
     {children}
   </Alert>
 );
