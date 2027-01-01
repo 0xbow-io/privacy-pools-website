@@ -35,3 +35,6 @@ export const parseNotice = (notice: string): NoticePart[][] =>
           return link ? { text: link[1], url: link[2] } : { text: part };
         }),
     );
+
+/** Under the button that connects a wallet: no invitation to deposit while deposits are closed. */
+export const SIGN_IN_CAPTION = V1_DEPOSITS_PAUSED ? 'to Sign in' : 'to Sign in and Deposit';

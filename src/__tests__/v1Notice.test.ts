@@ -50,6 +50,11 @@ describe('v1 notice', () => {
     expect((await load({ NEXT_PUBLIC_V1_DEPOSITS_PAUSED: 'false' })).V1_DEPOSITS_PAUSED).toBe(false);
   });
 
+  it('invites people to deposit only while deposits are open', async () => {
+    expect((await load({})).SIGN_IN_CAPTION).toBe('to Sign in and Deposit');
+    expect((await load({ NEXT_PUBLIC_V1_DEPOSITS_PAUSED: 'true' })).SIGN_IN_CAPTION).toBe('to Sign in');
+  });
+
   it('treats blank text as no banner and takes only https links', async () => {
     expect((await load({ NEXT_PUBLIC_V1_NOTICE_TEXT: '  ' })).V1_NOTICE_TEXT).toBe('');
     expect((await load({ NEXT_PUBLIC_V1_NOTICE_URL: 'javascript:alert(1)' })).V1_NOTICE_URL).toBeUndefined();
