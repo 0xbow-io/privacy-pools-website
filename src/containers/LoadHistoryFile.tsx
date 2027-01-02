@@ -40,13 +40,13 @@ export const LoadHistoryFile = () => {
     setIsLoading(true);
     setSeed(sanitizedSeedPhrase);
 
-    loadAccount(seedPhrase)
+    loadAccount(sanitizedSeedPhrase)
       .then(() => {
         // Track signup method for security purposes
         localStorage.setItem('signupMethod', 'manual');
 
         setIsLoading(false);
-        login(seedPhrase);
+        login(sanitizedSeedPhrase);
       })
       .catch((e) => {
         console.error(e);
