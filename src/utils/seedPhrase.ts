@@ -6,11 +6,15 @@ export const generateSeedPhrase = (wordCount: 12 | 24 = 12) => {
   return generateMnemonic(english, strength);
 };
 
+/** The words of a pasted recovery phrase, whatever separates them: spaces, new lines, commas or "1." numbering. */
+export const splitPastedPhrase = (text: string) => text.toLowerCase().match(/[a-z]+/g) ?? [];
+
 export const verifyAndSanitizeSeedPhrase = (seedPhrase: string) => {
   const sanitizedSeedPhrase = seedPhrase
     .replace(/[,\r\n]/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
+    .toLowerCase();
 
   const words = sanitizedSeedPhrase.split(' ');
 

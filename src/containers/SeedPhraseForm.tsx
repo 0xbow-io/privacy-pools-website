@@ -27,6 +27,7 @@ import {
   deriveMnemonicFromWalletSignature,
   buildSeedDerivationTypedData,
   generateSeedPhrase,
+  splitPastedPhrase,
 } from '~/utils';
 
 export const SeedPhraseForm = ({
@@ -80,12 +81,24 @@ export const SeedPhraseForm = ({
   const pasteFromClipboard = useCallback(async () => {
     const text = await readFromClipboard();
 
-    if (text && text !== seedPhrase) {
-      setSplitSeedPhrase([]); // reset this state to avoid infinite loop
-      setSeedPhrase(text);
+    const words = splitPastedPhrase(text ?? '');
+
+    if (words.length > 0 && words.join(' ') !== seedPhrase) {
+      if (words.length === 12 || words.length === 24) setWordCount(words.length);
+      setSplitSeedPhrase(words);
       setIsHidden(true);
     }
-  }, [seedPhrase, setSeedPhrase, readFromClipboard]);
+  }, [seedPhrase, readFromClipboard]);
+
+  // A text box drops the new lines of a pasted phrase, which would glue its words together.
+  const handlePastePhrase = (e: React.ClipboardEvent<HTMLElement>) => {
+    const words = splitPastedPhrase(e.clipboardData.getData('text'));
+    if (words.length !== 12 && words.length !== 24) return;
+
+    e.preventDefault();
+    setWordCount(words.length);
+    setSplitSeedPhrase(words);
+  };
 
   const clearClipboard = useCallback(async () => {
     try {
@@ -99,7 +112,8 @@ export const SeedPhraseForm = ({
   }, [copyToClipboardUtil]);
 
   const changeSeedPhraseWord = (text: string, index: number) => {
-    text = text.trim().replace(/\s+/g, ' ');
+    // Phone keyboards capitalize the first letter of every box
+    text = text.trim().replace(/\s+/g, ' ').toLowerCase();
 
     // Check if the text contains multiple words (was pasted)
     const words = text.split(/\s+/).filter((word) => word.length > 0);
@@ -234,8 +248,10 @@ export const SeedPhraseForm = ({
     }
   }, [splitSeedPhrase, setSeedPhrase, wordCount]);
 
+  // Only the create page hands a phrase down. When loading, the boxes are the source: copying the phrase back
+  // into them while someone types overwrites letters and can loop until the page crashes.
   useEffect(() => {
-    if (seedPhrase) {
+    if (type === 'create' && seedPhrase) {
       const words = seedPhrase.split(' ');
       setSplitSeedPhrase(words);
       // Update word count based on the loaded seed phrase
@@ -245,7 +261,7 @@ export const SeedPhraseForm = ({
         setWordCount(12);
       }
     }
-  }, [seedPhrase]);
+  }, [type, seedPhrase]);
 
   useEffect(() => {
     if (type === 'load' && setupMode === 'manual') {
@@ -394,6 +410,14 @@ export const SeedPhraseForm = ({
                       value={splitSeedPhrase[index] ?? ''}
                       onChange={(e) => changeSeedPhraseWord(e.target.value, index)}
                       onKeyDown={handleKeyDown}
+                      onPaste={type === 'load' ? handlePastePhrase : undefined}
+                      inputProps={{
+                        autoCapitalize: 'none',
+                        autoCorrect: 'off',
+                        autoComplete: 'off',
+                        spellCheck: false,
+                        'aria-label': `Word ${index + 1}`,
+                      }}
                       startAdornment={<InputAdornment position='start'>{index + 1}.</InputAdornment>}
                     />
                   </FormControl>
